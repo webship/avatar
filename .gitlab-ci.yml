@@ -25,6 +25,8 @@ variables:
   YARN_ENABLE_IMMUTABLE_INSTALLS: "false"
   OPT_IN_TEST_NEXT_MAJOR: 1
   SKIP_TEST_ONLY_CHANGES: 1
+  # The Druplicon builder is geometry; the model is binary.
+  _CSPELL_IGNORE_PATHS: 'tools/*,models/*,yarn.lock'
 
 # Twig 3.30.0 compiles core's drupal_escape filter into a call that fails on
 # every render; keep the CI build below it until a fixed release is out. Core's

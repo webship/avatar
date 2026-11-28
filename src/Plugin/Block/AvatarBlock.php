@@ -33,8 +33,8 @@ final class AvatarBlock extends BlockBase implements ContainerFactoryPluginInter
     array $configuration,
     $plugin_id,
     $plugin_definition,
-    private readonly EntityTypeManagerInterface $entityTypeManager,
-    private readonly AvatarBuilder $builder,
+    protected EntityTypeManagerInterface $entityTypeManager,
+    protected AvatarBuilder $builder,
   ) {
     parent::__construct($configuration, $plugin_id, $plugin_definition);
   }

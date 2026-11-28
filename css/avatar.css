@@ -2,7 +2,7 @@
  * @file
  * The avatar: its stage, the conversation and the camera tiles.
  *
- * Colours come from custom properties so a theme can set them.
+ * Colors come from custom properties so a theme can set them.
  */
 .avatar {
   --avatar-accent: #0678be;
@@ -11,6 +11,7 @@
   --avatar-border: #cfdde8;
   --avatar-text: #1b2833;
   --avatar-on: #c62828;
+
   display: grid;
   gap: 0.75rem;
   max-width: 48rem;

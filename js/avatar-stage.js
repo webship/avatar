@@ -14,10 +14,24 @@ import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 // The bones a pose may turn. Normalized bones: the avatar faces +Z and its
 // left is +X, so the two sides mirror on Y and Z.
 const BONES = [
-  'hips', 'spine', 'chest', 'upperChest', 'neck', 'head',
-  'leftShoulder', 'leftUpperArm', 'leftLowerArm', 'leftHand',
-  'rightShoulder', 'rightUpperArm', 'rightLowerArm', 'rightHand',
-  'leftUpperLeg', 'leftLowerLeg', 'rightUpperLeg', 'rightLowerLeg',
+  'hips',
+  'spine',
+  'chest',
+  'upperChest',
+  'neck',
+  'head',
+  'leftShoulder',
+  'leftUpperArm',
+  'leftLowerArm',
+  'leftHand',
+  'rightShoulder',
+  'rightUpperArm',
+  'rightLowerArm',
+  'rightHand',
+  'leftUpperLeg',
+  'leftLowerLeg',
+  'rightUpperLeg',
+  'rightLowerLeg',
 ];
 // Fingers, for a model that has them (the Druplicon does; a model without
 // them simply skips these).
@@ -52,7 +66,13 @@ const CLOSE = {
   Little: [1.5, 1.6, 1.0],
 };
 // A relaxed hand: each finger a little more curled than the one before it.
-const RELAXED = { Thumb: 0.25, Index: 0.12, Middle: 0.16, Ring: 0.2, Little: 0.24 };
+const RELAXED = {
+  Thumb: 0.25,
+  Index: 0.12,
+  Middle: 0.16,
+  Ring: 0.2,
+  Little: 0.24,
+};
 
 function curl(p, side, finger, k) {
   const m = side === 'left' ? -1 : 1;
@@ -78,14 +98,28 @@ function curl(p, side, finger, k) {
 
 // Hand shapes on top of the relaxed hand, by e (0..1).
 const SHAPES = {
-  open: { Thumb: -0.25, Index: -0.12, Middle: -0.16, Ring: -0.2, Little: -0.24 },
+  open: {
+    Thumb: -0.25,
+    Index: -0.12,
+    Middle: -0.16,
+    Ring: -0.2,
+    Little: -0.24,
+  },
   point: { Thumb: 0.35, Index: -0.12, Middle: 0.7, Ring: 0.75, Little: 0.75 },
   fist: { Thumb: 0.5, Index: 0.85, Middle: 0.85, Ring: 0.8, Little: 0.76 },
-  thumbsup: { Thumb: -0.45, Index: 0.85, Middle: 0.85, Ring: 0.8, Little: 0.76 },
+  thumbsup: {
+    Thumb: -0.45,
+    Index: 0.85,
+    Middle: 0.85,
+    Ring: 0.8,
+    Little: 0.76,
+  },
   peace: { Thumb: 0.45, Index: -0.12, Middle: -0.16, Ring: 0.75, Little: 0.75 },
 };
 function hand(p, side, shape, e) {
-  Object.entries(SHAPES[shape] || {}).forEach(([finger, k]) => curl(p, side, finger, k * e));
+  Object.entries(SHAPES[shape] || {}).forEach(([finger, k]) =>
+    curl(p, side, finger, k * e),
+  );
 }
 
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
@@ -109,7 +143,12 @@ export const GESTURES = {
     pose(t, p) {
       const e = envelope(t, 0.18, 0.2);
       p.add('rightUpperArm', 0, -0.25 * e, -1.4 * e);
-      p.add('rightLowerArm', 0, 0.3 * e, -1.2 * e + Math.sin(t * Math.PI * 10) * 0.35 * e);
+      p.add(
+        'rightLowerArm',
+        0,
+        0.3 * e,
+        -1.2 * e + Math.sin(t * Math.PI * 10) * 0.35 * e,
+      );
       p.add('rightHand', 0, 0, Math.sin(t * Math.PI * 10 + 0.6) * 0.2 * e);
       p.add('head', 0, -0.12 * e, 0.08 * e);
       p.add('spine', 0, 0, 0.05 * e);
@@ -164,7 +203,12 @@ export const GESTURES = {
       p.add('rightUpperArm', 0, 0.9 * e, -0.25 * e);
       p.add('rightLowerArm', 0, 1.9 * e, -0.2 * e);
       p.add('rightHand', 0, 0, -0.3 * e);
-      p.add('head', -0.15 * e, -0.15 * e, 0.12 * e + Math.sin(t * Math.PI * 3) * 0.03 * e);
+      p.add(
+        'head',
+        -0.15 * e,
+        -0.15 * e,
+        0.12 * e + Math.sin(t * Math.PI * 3) * 0.03 * e,
+      );
       p.add('spine', 0, 0, -0.04 * e);
     },
   },
@@ -224,8 +268,9 @@ export const GESTURES = {
     // Popping out of the screen: from nothing, turning, with a little overshoot.
     duration: 1.4,
     pose(t, p, o) {
-      const c1 = 1.70158; const c3 = c1 + 1;
-      o.scale = Math.max(0.01, 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2));
+      const c1 = 1.70158;
+      const c3 = c1 + 1;
+      o.scale = Math.max(0.01, 1 + c3 * (t - 1) ** 3 + c1 * (t - 1) ** 2);
       p.add('hips', 0, (1 - t) * Math.PI, 0);
       o.hipsY += (1 - t) * 0.3;
     },
@@ -278,7 +323,10 @@ export const GESTURES = {
       p.add('head', 0, 0, 0.1 * e);
       hand(p, 'right', 'thumbsup', e);
     },
-    face: (t) => ({ happy: 0.8 * envelope(t), blinkLeft: t > 0.4 && t < 0.6 ? 1 : 0 }),
+    face: (t) => ({
+      happy: 0.8 * envelope(t),
+      blinkLeft: t > 0.4 && t < 0.6 ? 1 : 0,
+    }),
   },
   listen: {
     // A hand cupped behind an ear, head tilted to it.
@@ -291,7 +339,6 @@ export const GESTURES = {
     },
     face: (t) => ({ surprised: 0.2 * envelope(t) }),
   },
-
 };
 /* eslint-enable no-mixed-operators */
 
@@ -326,7 +373,11 @@ class Pose {
  */
 export async function createStage(canvas, options) {
   const moves = options.moves !== false;
-  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    alpha: true,
+    antialias: true,
+  });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
@@ -400,12 +451,24 @@ export async function createStage(canvas, options) {
     time += dt;
     const p = new Pose();
     const o = { hipsY: 0 };
-    Object.entries(REST).forEach(([name, r]) => p.add(name, r.x || 0, r.y || 0, r.z || 0));
+    Object.entries(REST).forEach(([name, r]) =>
+      p.add(name, r.x || 0, r.y || 0, r.z || 0),
+    );
     if (moves) {
       // Breathing and a slow sway.
-      p.add('spine', Math.sin(time * 1.2) * 0.012, Math.sin(time * 0.5) * 0.02, 0);
+      p.add(
+        'spine',
+        Math.sin(time * 1.2) * 0.012,
+        Math.sin(time * 0.5) * 0.02,
+        0,
+      );
       p.add('chest', Math.sin(time * 1.2 + 0.5) * 0.018, 0, 0);
-      p.add('head', Math.sin(time * 0.7) * 0.025, Math.sin(time * 0.45) * 0.04, Math.sin(time * 0.6) * 0.015);
+      p.add(
+        'head',
+        Math.sin(time * 0.7) * 0.025,
+        Math.sin(time * 0.45) * 0.04,
+        Math.sin(time * 0.6) * 0.015,
+      );
     }
     let face = {};
     if (!current && queue.length) {
@@ -469,16 +532,20 @@ export async function createStage(canvas, options) {
       return;
     }
     running = on;
-    renderer.setAnimationLoop(on ? (timestamp) => {
-      timer.update(timestamp);
-      update(Math.min(timer.getDelta(), 0.1));
-    } : null);
+    renderer.setAnimationLoop(
+      on
+        ? (timestamp) => {
+            timer.update(timestamp);
+            update(Math.min(timer.getDelta(), 0.1));
+          }
+        : null,
+    );
   };
 
   const resize = () => {
-    const box = canvas.parentElement.getBoundingClientRect();
-    const width = Math.max(1, Math.round(box.width));
-    const height = Math.max(1, Math.round(box.height));
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const width = Math.max(1, Math.round(rect.width));
+    const height = Math.max(1, Math.round(rect.height));
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
@@ -490,7 +557,9 @@ export async function createStage(canvas, options) {
   const resizer = new ResizeObserver(resize);
   resizer.observe(canvas.parentElement);
   // Draw only while the avatar is on screen.
-  const watcher = new IntersectionObserver((entries) => run(entries.some((e) => e.isIntersecting)));
+  const watcher = new IntersectionObserver((entries) =>
+    run(entries.some((e) => e.isIntersecting)),
+  );
   watcher.observe(canvas);
   resize();
   run(true);

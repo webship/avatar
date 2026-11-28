@@ -87,7 +87,7 @@ class AvatarForm extends EntityForm {
     $form['model'] = [
       '#type' => 'textfield',
       '#title' => $this->t('Model'),
-      '#description' => $this->t('<code>druplicon</code> for the Druplicon that comes with the module, or the address of a VRM 1.0 file: <code>public://avatars/guide.vrm</code>, <code>/sites/default/files/guide.vrm</code> or an https address. Use a model whose licence lets you show it.'),
+      '#description' => $this->t('<code>druplicon</code> for the Druplicon that comes with the module, or the address of a VRM 1.0 file: <code>public://avatars/guide.vrm</code>, <code>/sites/default/files/guide.vrm</code> or an https address. Use a model whose license lets you show it.'),
       '#default_value' => $avatar->getModel(),
       '#required' => TRUE,
       '#maxlength' => 512,
@@ -151,7 +151,7 @@ class AvatarForm extends EntityForm {
     $form['abilities']['microphone'] = [
       '#type' => 'checkbox',
       '#title' => $this->t('Offers the microphone'),
-      '#description' => $this->t('A "Hold to talk" button. Speech is recognised by the browser, which may send the audio to its vendor.'),
+      '#description' => $this->t('A "Hold to talk" button. Speech is recognized by the browser, which may send the audio to its vendor.'),
       '#default_value' => $abilities['microphone'],
     ];
     $form['abilities']['hands_free'] = [

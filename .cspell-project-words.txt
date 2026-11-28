@@ -17,3 +17,8 @@ thumbsup
 Socratic
 swiftshader
 setPointerCapture
+Sami
+sami
+importmap
+infobars
+Nonspacing
