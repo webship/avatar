@@ -1,0 +1,122 @@
+# Avatar
+
+Talking avatars that site builders manage: a 3D character with a voice, ears
+and eyes, that remembers the people it knows. Place one with the **Avatar**
+block, or open its own page at `/avatar/{id}`.
+
+The module comes with the **Druplicon**, the Drupal drop, built in code
+(`tools/build-druplicon.mjs`), and with a **scripted mind** that answers from
+keywords you write, so an avatar works with no AI at all. The
+[AI Avatar](https://www.drupal.org/project/ai_avatar) module gives an avatar a
+Drupal AI mind, ears and voice, and eyes that can see a camera picture.
+
+## Features
+
+- **Avatars as configuration**: name, persona, greeting, model (the Druplicon
+  or any VRM 1.0 file), voice, abilities and mind, at
+  *Administration » Structure » Avatars*. Recipes can change them with the
+  `setAbilities`, `setPeopleSettings`, `setVoice` and `setMind` config actions.
+- **A 3D stage**: three.js and three-vrm, idle breathing, blinking, a mouth
+  that follows the voice, and gestures (wave, nod, think, explain, point...).
+  People who ask for reduced motion see it still; a browser that cannot draw
+  in 3D gets a picture, and everything else works the same.
+- **A voice**: answers are spoken with a browser voice you choose, with a
+  Mute button.
+- **Ears**: *Hold to talk*, and *Keep listening* that sends each phrase when
+  the person pauses.
+- **Eyes**: one camera, or several at once (up to four), for example a face
+  and a sheet of homework. A camera picture goes with a message only when the
+  person presses *Look*, or with each message while a camera is on, as the
+  site builder chooses.
+- **People and memories**: tell an avatar which content types are people (a
+  family member, a teacher, a researcher...) and which fields hold their
+  relation or role, birth date or age, and "about". It knows them, works out
+  their age each day, and keeps short notes about them.
+- **Minds as plugins**: `#[AvatarMind]` plugins decide how an avatar answers.
+
+## Privacy and safety
+
+Avatars are meant for homes and schools, where children talk to them.
+
+- The microphone and the cameras are off until the site builder offers them
+  and the person presses their button; the browser asks first. A badge shows
+  while a camera is on, there is one click to turn it off, and leaving or
+  hiding the page turns everything off.
+- Nothing is recorded. A camera picture lives for the one message it goes
+  with; the server passes it to the mind and keeps nothing.
+- Speech recognition and online voices are the browser's own: some browsers
+  send the audio or the text to their vendor. Say so to the people who use
+  your site.
+- Notes an avatar makes itself can wait for review (on by default): a parent
+  or teacher with *Manage what avatars remember* approves them before the
+  avatar uses them, and can change or delete any note. Notes can expire after
+  a number of days, and when a person's content is deleted their notes go too.
+- The 3D libraries can be served from your own site instead of the jsDelivr
+  CDN (see below), so visitors' browsers contact no third party.
+
+## Requirements
+
+- Drupal 11.2 or later, or Drupal 12.
+- The Node and Options modules (in core).
+
+## Installation
+
+```bash
+composer require drupal/avatar
+drush en avatar
+```
+
+Then give the roles that may talk to avatars the *Talk to avatars*
+permission, and *Show avatars something with a camera* where cameras are
+offered.
+
+## Configuration
+
+- *Administration » Structure » Avatars*: each avatar's look, voice,
+  abilities, people and mind.
+- *Administration » Structure » Avatars » Settings*: where the browser loads
+  three.js and three-vrm from. With *auto*, copies in `/libraries/three`
+  (three.js's `build` and `examples/jsm` folders) and `/libraries/three-vrm`
+  (three-vrm's `lib` folder) are used when both are there, the jsDelivr CDN
+  otherwise.
+- *Administration » Content » Avatar memories*: what avatars remember.
+
+On a site with Drupal Canvas, the avatar's import map joins the one Canvas
+keeps for the page.
+
+## Writing a mind
+
+```php
+#[AvatarMind(
+  id: 'my_mind',
+  label: new TranslatableMarkup('My mind'),
+)]
+final class MyMind extends AvatarMindBase {
+
+  public function respond(AvatarTurn $turn): AvatarReply {
+    return new AvatarReply('You said: ' . $turn->message, 'nod');
+  }
+
+}
+```
+
+A turn carries the avatar, the message, the camera pictures (for this turn
+only), the conversation so far and, when known, the person talking. The
+`avatar.people` service gives a mind the people the avatar knows and what it
+remembers about them.
+
+## Development
+
+- PHPUnit: `tests/src/Kernel`.
+- Acceptance tests: webship-js with `@webship-js/drupal-core-steps` and
+  `@webship-js/drupal-cms-steps` (`tests/features`, see `tests/README.md`).
+  CI runs them on a fresh Drupal CMS.
+- The Druplicon: `npm install && npm run build:druplicon` writes
+  `models/druplicon.vrm`.
+
+## Credits
+
+The Druplicon is licensed under the GPL (https://www.drupal.org/druplicon);
+Drupal is a registered trademark of Dries Buytaert. The model in this module
+is built in code after the Druplicon and is not an official Drupal asset. The
+gestures and the Druplicon builder come from the Webship avatar work.

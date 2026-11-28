@@ -1,0 +1,190 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Drupal\avatar;
+
+use Drupal\avatar\Entity\AvatarInterface;
+use Drupal\Component\Serialization\Json;
+use Drupal\Component\Utility\Html;
+use Drupal\Component\Utility\UrlHelper;
+use Drupal\Core\Asset\AssetQueryStringInterface;
+use Drupal\Core\Cache\CacheableMetadata;
+use Drupal\Core\Config\ConfigFactoryInterface;
+use Drupal\Core\Extension\ExtensionPathResolver;
+use Drupal\Core\Extension\ModuleHandlerInterface;
+use Drupal\Core\File\FileUrlGeneratorInterface;
+use Drupal\Core\Session\AccountProxyInterface;
+use Drupal\Core\Url;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+
+/**
+ * Builds the render array that shows an avatar on a page.
+ */
+class AvatarBuilder {
+
+  /**
+   * The three.js release the stage is written for.
+   */
+  public const THREE_VERSION = '0.185.1';
+
+  /**
+   * The @pixiv/three-vrm release the stage is written for.
+   */
+  public const THREE_VRM_VERSION = '3.5.5';
+
+  /**
+   * Constructs the builder.
+   */
+  public function __construct(
+    protected ConfigFactoryInterface $configFactory,
+    protected ExtensionPathResolver $extensionPathResolver,
+    protected FileUrlGeneratorInterface $fileUrlGenerator,
+    protected ModuleHandlerInterface $moduleHandler,
+    protected AccountProxyInterface $currentUser,
+    protected AssetQueryStringInterface $assetQueryString,
+    #[Autowire(param: 'app.root')]
+    protected string $appRoot,
+  ) {}
+
+  /**
+   * Builds an avatar.
+   *
+   * @param \Drupal\avatar\Entity\AvatarInterface $avatar
+   *   The avatar.
+   * @param array $options
+   *   "height": the stage height in pixels (default 420); "full": TRUE on the
+   *   avatar's own page.
+   */
+  public function build(AvatarInterface $avatar, array $options = []): array {
+    $cache = new CacheableMetadata();
+    $cache->addCacheableDependency($avatar);
+    $cache->addCacheableDependency($this->configFactory->get('avatar.settings'));
+    $cache->addCacheContexts(['user.permissions']);
+
+    $abilities = $avatar->getAbilities();
+    $abilities['canUseCameras'] = $abilities['cameras'] > 0 && $this->currentUser->hasPermission('use avatar cameras');
+    if (!$abilities['canUseCameras']) {
+      $abilities['cameras'] = 0;
+    }
+
+    $talk_url = Url::fromRoute('avatar.talk', ['avatar' => $avatar->id()])->toString(TRUE);
+    $token_url = Url::fromRoute('system.csrftoken')->toString(TRUE);
+    $cache->addCacheableDependency($talk_url)->addCacheableDependency($token_url);
+
+    $module_path = $this->extensionPathResolver->getPath('module', 'avatar');
+    $query = '?' . $this->assetQueryString->get();
+    $base = base_path() . $module_path;
+    $id = $avatar->id();
+    $element_id = Html::getUniqueId('avatar-' . $id);
+
+    $build = [
+      '#theme' => 'avatar',
+      '#avatar_id' => $id,
+      '#label' => $avatar->label(),
+      '#height' => max(200, min(1200, (int) ($options['height'] ?? 420))),
+      '#full' => !empty($options['full']),
+      '#abilities' => $abilities,
+      '#fallback_image' => $base . '/images/druplicon.svg',
+      '#element_id' => $element_id,
+      '#attributes' => [
+        'id' => $element_id,
+        'class' => ['avatar', !empty($options['full']) ? 'avatar--full' : 'avatar--block'],
+        'data-avatar-id' => $id,
+      ],
+      '#attached' => [
+        'library' => ['avatar/avatar'],
+        'drupalSettings' => [
+          'avatar' => [
+            'avatars' => [
+              $id => [
+                'id' => $id,
+                'label' => $avatar->label(),
+                'greeting' => $avatar->getGreeting(),
+                'model' => $this->modelUrl($avatar, $base),
+                'voice' => $avatar->getVoice(),
+                'abilities' => $abilities,
+                'talkUrl' => $talk_url->getGeneratedUrl(),
+                'tokenUrl' => $token_url->getGeneratedUrl(),
+                'stage' => $base . '/js/avatar-stage.js' . $query,
+              ],
+            ],
+          ],
+        ],
+      ],
+    ];
+    $this->attachImportMap($build);
+    $cache->applyTo($build);
+    return $build;
+  }
+
+  /**
+   * Returns where the browser loads three.js and three-vrm from.
+   *
+   * "auto" uses copies in /libraries when both are there and the CDN
+   * otherwise; "local" and "cdn" choose one. Only whole files are mapped:
+   * Canvas preloads every address of the import map.
+   *
+   * @return array<string, string>
+   *   The import map's "imports".
+   */
+  public function importMap(): array {
+    $mode = (string) ($this->configFactory->get('avatar.settings')->get('libraries') ?: 'auto');
+    $local = is_file($this->appRoot . '/libraries/three/build/three.module.min.js')
+      && is_file($this->appRoot . '/libraries/three-vrm/lib/three-vrm.module.min.js');
+    if ($mode === 'local' || ($mode === 'auto' && $local)) {
+      $libraries = base_path() . 'libraries/';
+      return [
+        'three' => $libraries . 'three/build/three.module.min.js',
+        'three/addons/loaders/GLTFLoader.js' => $libraries . 'three/examples/jsm/loaders/GLTFLoader.js',
+        '@pixiv/three-vrm' => $libraries . 'three-vrm/lib/three-vrm.module.min.js',
+      ];
+    }
+    $cdn = 'https://cdn.jsdelivr.net/npm/';
+    return [
+      'three' => $cdn . 'three@' . self::THREE_VERSION . '/build/three.module.min.js',
+      'three/addons/loaders/GLTFLoader.js' => $cdn . 'three@' . self::THREE_VERSION . '/examples/jsm/loaders/GLTFLoader.js',
+      '@pixiv/three-vrm' => $cdn . '@pixiv/three-vrm@' . self::THREE_VRM_VERSION . '/lib/three-vrm.module.min.js',
+    ];
+  }
+
+  /**
+   * Adds the import map, through Canvas when it is there.
+   *
+   * Canvas keeps one import map per page and merges what modules attach
+   * under "import_maps"; without Canvas the avatar writes its own.
+   */
+  protected function attachImportMap(array &$build): void {
+    $imports = $this->importMap();
+    if ($this->moduleHandler->moduleExists('canvas')) {
+      foreach ($imports as $specifier => $url) {
+        $build['#attached']['import_maps']['imports'][$specifier] = $url;
+      }
+      return;
+    }
+    $build['#attached']['html_head'][] = [
+      [
+        '#type' => 'html_tag',
+        '#tag' => 'script',
+        '#attributes' => ['type' => 'importmap'],
+        '#value' => Json::encode(['imports' => $imports]),
+      ],
+      'avatar_import_map',
+    ];
+  }
+
+  /**
+   * Returns the URL of the avatar's model.
+   */
+  protected function modelUrl(AvatarInterface $avatar, string $base): string {
+    $model = $avatar->getModel();
+    if ($model === 'druplicon') {
+      return $base . '/models/druplicon.vrm';
+    }
+    if (str_contains($model, '://') && !UrlHelper::isExternal($model)) {
+      return $this->fileUrlGenerator->generateString($model);
+    }
+    return $model;
+  }
+
+}

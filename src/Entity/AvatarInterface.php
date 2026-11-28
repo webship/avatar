@@ -1,0 +1,134 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Drupal\avatar\Entity;
+
+use Drupal\Core\Config\Entity\ConfigEntityInterface;
+
+/**
+ * An avatar: a character with a look, a voice, abilities and a mind.
+ */
+interface AvatarInterface extends ConfigEntityInterface {
+
+  /**
+   * What a new avatar may do before a site builder changes anything.
+   *
+   * The microphone, keep listening and the cameras are off: a person turns
+   * them on, and only where the site builder offers them.
+   */
+  public const DEFAULT_ABILITIES = [
+    'speaking' => TRUE,
+    'microphone' => FALSE,
+    'hands_free' => FALSE,
+    'cameras' => 0,
+    'camera_send' => 'on_request',
+    'moves' => TRUE,
+    'memories' => FALSE,
+    'memory_review' => TRUE,
+    'memory_days' => 0,
+  ];
+
+  /**
+   * The browser voice a new avatar speaks with.
+   */
+  public const DEFAULT_VOICE = [
+    'langcode' => 'en',
+    'name' => '',
+    'rate' => 1.0,
+    'pitch' => 1.0,
+  ];
+
+  /**
+   * Which content holds the people an avatar knows.
+   */
+  public const DEFAULT_PEOPLE = [
+    'bundles' => [],
+    'relation_field' => '',
+    'birth_date_field' => '',
+    'about_field' => '',
+  ];
+
+  /**
+   * The most cameras a person may turn on at once for one avatar.
+   */
+  public const MAX_CAMERAS = 4;
+
+  /**
+   * Returns the description for site builders.
+   */
+  public function getDescription(): string;
+
+  /**
+   * Returns who the avatar is, in its own words: minds use it as their brief.
+   */
+  public function getPersona(): string;
+
+  /**
+   * Returns what the avatar says first.
+   */
+  public function getGreeting(): string;
+
+  /**
+   * Returns the model: "druplicon", or the URL or path of a VRM file.
+   */
+  public function getModel(): string;
+
+  /**
+   * Returns the voice settings, defaults included.
+   */
+  public function getVoice(): array;
+
+  /**
+   * Returns every ability, defaults included.
+   */
+  public function getAbilities(): array;
+
+  /**
+   * Returns one ability.
+   *
+   * @param string $name
+   *   A key of self::DEFAULT_ABILITIES.
+   */
+  public function getAbility(string $name): mixed;
+
+  /**
+   * Returns where the people this avatar knows are kept, defaults included.
+   */
+  public function getPeopleSettings(): array;
+
+  /**
+   * Returns the ID of the mind plugin.
+   */
+  public function getMindId(): string;
+
+  /**
+   * Returns the configuration of the mind plugin.
+   */
+  public function getMindSettings(): array;
+
+  /**
+   * Sets the mind plugin and its configuration.
+   *
+   * In a recipe: setMind: { plugin_id: scripted, settings: { ... } }.
+   */
+  public function setMind(string $plugin_id, array $settings = []): static;
+
+  /**
+   * Changes some abilities; the others stay as they are.
+   *
+   * In a recipe: setAbilities: { cameras: 2 }.
+   */
+  public function setAbilities(array $abilities): static;
+
+  /**
+   * Changes where the people it knows are kept; the rest stays.
+   */
+  public function setPeopleSettings(array $people): static;
+
+  /**
+   * Changes the voice; the rest stays.
+   */
+  public function setVoice(array $voice): static;
+
+}

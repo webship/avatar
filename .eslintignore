@@ -1,0 +1,5 @@
+tests/
+tools/
+node_modules/
+cucumber.js
+playwright.config.ts

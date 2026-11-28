@@ -1,0 +1,10 @@
+entity.avatar.collection:
+  title: 'Avatars'
+  description: 'Manage talking avatars: their look, voice, abilities and mind.'
+  parent: system.admin_structure
+  route_name: entity.avatar.collection
+entity.avatar_memory.collection:
+  title: 'Avatar memories'
+  description: 'What avatars remember about people.'
+  parent: system.admin_content
+  route_name: entity.avatar_memory.collection

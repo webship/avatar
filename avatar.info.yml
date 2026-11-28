@@ -1,0 +1,10 @@
+name: Avatar
+type: module
+description: 'Talking avatars that site builders manage: a 3D character with a voice, ears and eyes (a microphone and cameras, only when the person turns them on) that remembers the people it knows.'
+package: Avatar
+core_version_requirement: ^11.2 || ^12
+configure: entity.avatar.collection
+dependencies:
+  - drupal:node
+  - drupal:options
+  - drupal:user

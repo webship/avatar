@@ -1,0 +1,371 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Drupal\avatar\Form;
+
+use Drupal\avatar\AvatarMindManager;
+use Drupal\avatar\Entity\Avatar;
+use Drupal\avatar\Entity\AvatarInterface;
+use Drupal\Component\Utility\UrlHelper;
+use Drupal\Core\Entity\EntityForm;
+use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Form\SubformState;
+use Symfony\Component\DependencyInjection\ContainerInterface;
+
+/**
+ * Adds and changes an avatar: who it is, its look, voice, abilities and mind.
+ */
+class AvatarForm extends EntityForm {
+
+  /**
+   * The mind plugin manager.
+   */
+  protected AvatarMindManager $mindManager;
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function create(ContainerInterface $container): static {
+    $instance = parent::create($container);
+    $instance->mindManager = $container->get('plugin.manager.avatar_mind');
+    $instance->setEntityTypeManager($container->get('entity_type.manager'));
+    return $instance;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function form(array $form, FormStateInterface $form_state): array {
+    $form = parent::form($form, $form_state);
+    /** @var \Drupal\avatar\Entity\AvatarInterface $avatar */
+    $avatar = $this->entity;
+    $abilities = $avatar->getAbilities();
+    $voice = $avatar->getVoice();
+    $people = $avatar->getPeopleSettings();
+
+    $form['label'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('Name'),
+      '#default_value' => $avatar->label(),
+      '#required' => TRUE,
+      '#maxlength' => 64,
+    ];
+    $form['id'] = [
+      '#type' => 'machine_name',
+      '#default_value' => $avatar->id(),
+      '#machine_name' => ['exists' => [Avatar::class, 'load']],
+      '#disabled' => !$avatar->isNew(),
+    ];
+    $form['status'] = [
+      '#type' => 'checkbox',
+      '#title' => $this->t('Enabled'),
+      '#description' => $this->t('People with the "Talk to avatars" permission can talk to an enabled avatar.'),
+      '#default_value' => $avatar->status(),
+    ];
+    $form['description'] = [
+      '#type' => 'textarea',
+      '#title' => $this->t('Description'),
+      '#description' => $this->t('For site builders: what this avatar is for.'),
+      '#default_value' => $avatar->getDescription(),
+      '#rows' => 2,
+    ];
+    $form['persona'] = [
+      '#type' => 'textarea',
+      '#title' => $this->t('Persona'),
+      '#description' => $this->t('Who the avatar is and how it talks, in a few sentences. Minds that use a language model take this as their brief.'),
+      '#default_value' => $avatar->getPersona(),
+      '#rows' => 4,
+    ];
+    $form['greeting'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('Greeting'),
+      '#description' => $this->t('What it says first.'),
+      '#default_value' => $avatar->getGreeting(),
+      '#maxlength' => 255,
+    ];
+    $form['model'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('Model'),
+      '#description' => $this->t('<code>druplicon</code> for the Druplicon that comes with the module, or the address of a VRM 1.0 file: <code>public://avatars/guide.vrm</code>, <code>/sites/default/files/guide.vrm</code> or an https address. Use a model whose licence lets you show it.'),
+      '#default_value' => $avatar->getModel(),
+      '#required' => TRUE,
+      '#maxlength' => 512,
+    ];
+
+    $form['voice'] = [
+      '#type' => 'details',
+      '#title' => $this->t('Voice'),
+      '#tree' => TRUE,
+    ];
+    $form['voice']['langcode'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('Language'),
+      '#description' => $this->t('A language code such as <code>en</code> or <code>en-GB</code>, for speaking and listening.'),
+      '#default_value' => $voice['langcode'],
+      '#size' => 12,
+      '#maxlength' => 12,
+    ];
+    $form['voice']['name'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('Browser voice'),
+      '#description' => $this->t('The name of a voice the browser offers, such as "Google UK English Female". Empty uses the browser default for the language. Some browsers make online voices on the servers of their vendor.'),
+      '#default_value' => $voice['name'],
+      '#maxlength' => 128,
+    ];
+    $form['voice']['rate'] = [
+      '#type' => 'number',
+      '#title' => $this->t('Rate'),
+      '#min' => 0.5,
+      '#max' => 2,
+      '#step' => 0.05,
+      '#default_value' => $voice['rate'],
+    ];
+    $form['voice']['pitch'] = [
+      '#type' => 'number',
+      '#title' => $this->t('Pitch'),
+      '#min' => 0,
+      '#max' => 2,
+      '#step' => 0.05,
+      '#default_value' => $voice['pitch'],
+    ];
+
+    $form['abilities'] = [
+      '#type' => 'details',
+      '#title' => $this->t('Abilities'),
+      '#open' => TRUE,
+      '#tree' => TRUE,
+      '#description' => $this->t('A microphone or camera only ever turns on when the person presses its button, after the browser has asked them. Nothing is recorded.'),
+    ];
+    $form['abilities']['speaking'] = [
+      '#type' => 'checkbox',
+      '#title' => $this->t('Speaks its answers'),
+      '#default_value' => $abilities['speaking'],
+    ];
+    $form['abilities']['moves'] = [
+      '#type' => 'checkbox',
+      '#title' => $this->t('Moves and gestures'),
+      '#description' => $this->t('People who ask their system for reduced motion see it still.'),
+      '#default_value' => $abilities['moves'],
+    ];
+    $form['abilities']['microphone'] = [
+      '#type' => 'checkbox',
+      '#title' => $this->t('Offers the microphone'),
+      '#description' => $this->t('A "Hold to talk" button. Speech is recognised by the browser, which may send the audio to its vendor.'),
+      '#default_value' => $abilities['microphone'],
+    ];
+    $form['abilities']['hands_free'] = [
+      '#type' => 'checkbox',
+      '#title' => $this->t('Offers keep listening'),
+      '#description' => $this->t('Each phrase is sent when the person pauses, with no button held. Needs the microphone.'),
+      '#default_value' => $abilities['hands_free'],
+      '#states' => ['enabled' => [':input[name="abilities[microphone]"]' => ['checked' => TRUE]]],
+    ];
+    $form['abilities']['cameras'] = [
+      '#type' => 'number',
+      '#title' => $this->t('Cameras at once'),
+      '#description' => $this->t('0 turns the cameras off. With more than one, a person can show the avatar several views, such as their face and their homework. Needs a mind that can see, and the "Show avatars something with a camera" permission.'),
+      '#min' => 0,
+      '#max' => AvatarInterface::MAX_CAMERAS,
+      '#default_value' => $abilities['cameras'],
+    ];
+    $form['abilities']['camera_send'] = [
+      '#type' => 'radios',
+      '#title' => $this->t('When a camera picture goes to the avatar'),
+      '#options' => [
+        'on_request' => $this->t('Only when the person presses "Look"'),
+        'each_message' => $this->t('With each message while a camera is on'),
+      ],
+      '#default_value' => $abilities['camera_send'],
+    ];
+    $form['abilities']['memories'] = [
+      '#type' => 'checkbox',
+      '#title' => $this->t('Remembers people'),
+      '#description' => $this->t('It knows the people below and keeps short notes about them. People who may manage avatar memories can see, change and delete every note.'),
+      '#default_value' => $abilities['memories'],
+    ];
+    $form['abilities']['memory_review'] = [
+      '#type' => 'checkbox',
+      '#title' => $this->t('Notes it makes itself wait for review'),
+      '#description' => $this->t('Recommended where children talk to it: a parent or teacher approves a note before the avatar uses it.'),
+      '#default_value' => $abilities['memory_review'],
+    ];
+    $form['abilities']['memory_days'] = [
+      '#type' => 'number',
+      '#title' => $this->t('Keep notes for'),
+      '#field_suffix' => $this->t('days (0 keeps them until someone deletes them)'),
+      '#min' => 0,
+      '#default_value' => $abilities['memory_days'],
+    ];
+
+    $types = [];
+    foreach ($this->entityTypeManager->getStorage('node_type')->loadMultiple() as $type) {
+      $types[$type->id()] = $type->label();
+    }
+    $form['people'] = [
+      '#type' => 'details',
+      '#title' => $this->t('People it knows'),
+      '#tree' => TRUE,
+      '#open' => !empty($people['bundles']),
+    ];
+    $form['people']['bundles'] = [
+      '#type' => 'checkboxes',
+      '#title' => $this->t('Content types that are people'),
+      '#options' => $types,
+      '#default_value' => $people['bundles'],
+    ];
+    $form['people']['relation_field'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('Relation or role field'),
+      '#description' => $this->t('The machine name of a field such as <code>field_relation</code>: a list, a term reference or text.'),
+      '#default_value' => $people['relation_field'],
+    ];
+    $form['people']['birth_date_field'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('Birth date or age field'),
+      '#description' => $this->t('A date field, from which the age is worked out each day, or a number field holding the age.'),
+      '#default_value' => $people['birth_date_field'],
+    ];
+    $form['people']['about_field'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('About field'),
+      '#default_value' => $people['about_field'],
+    ];
+
+    $mind_id = $form_state->getValue('mind') ?: $avatar->getMindId();
+    $form['mind'] = [
+      '#type' => 'select',
+      '#title' => $this->t('Mind'),
+      '#description' => $this->t('What decides how the avatar answers.'),
+      '#options' => $this->mindManager->getOptions(),
+      '#default_value' => $mind_id,
+      '#required' => TRUE,
+      '#ajax' => [
+        'callback' => '::mindSettingsAjax',
+        'wrapper' => 'avatar-mind-settings',
+      ],
+    ];
+    $form['mind_settings'] = [
+      '#type' => 'container',
+      '#tree' => TRUE,
+      '#attributes' => ['id' => 'avatar-mind-settings'],
+    ];
+    if ($this->mindManager->hasDefinition($mind_id)) {
+      $mind = $this->mindManager->createInstance($mind_id, $mind_id === $avatar->getMindId() ? $avatar->getMindSettings() : []);
+      $subform_state = SubformState::createForSubform($form['mind_settings'], $form, $form_state);
+      $form['mind_settings'] = $mind->buildConfigurationForm($form['mind_settings'], $subform_state);
+      $definition = $this->mindManager->getDefinition($mind_id);
+      if (!empty($definition['description'])) {
+        $form['mind_settings']['#prefix'] = '<p>' . $definition['description'] . '</p>';
+      }
+      if (!$mind->isReady()) {
+        $form['mind_settings']['not_ready'] = [
+          '#type' => 'item',
+          '#markup' => $this->t('This mind is not ready yet: see its settings.'),
+          '#weight' => -100,
+        ];
+      }
+    }
+    return $form;
+  }
+
+  /**
+   * Rebuilds the mind settings when another mind is chosen.
+   */
+  public function mindSettingsAjax(array $form, FormStateInterface $form_state): array {
+    return $form['mind_settings'];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function validateForm(array &$form, FormStateInterface $form_state): void {
+    parent::validateForm($form, $form_state);
+    $model = trim((string) $form_state->getValue('model'));
+    if ($model !== 'druplicon') {
+      $path = parse_url($model, PHP_URL_PATH) ?: $model;
+      if (!preg_match('/\.(vrm|glb)$/i', $path)) {
+        $form_state->setErrorByName('model', $this->t('The model is <code>druplicon</code> or the address of a .vrm or .glb file.'));
+      }
+      elseif (UrlHelper::isExternal($model) && !str_starts_with($model, 'https://')) {
+        $form_state->setErrorByName('model', $this->t('A model on another site needs an https address.'));
+      }
+    }
+    $mind_id = (string) $form_state->getValue('mind');
+    if ($this->mindManager->hasDefinition($mind_id) && isset($form['mind_settings'])) {
+      $mind = $this->mindManager->createInstance($mind_id, []);
+      $mind->validateConfigurationForm($form['mind_settings'], SubformState::createForSubform($form['mind_settings'], $form, $form_state));
+    }
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function submitForm(array &$form, FormStateInterface $form_state): void {
+    parent::submitForm($form, $form_state);
+    /** @var \Drupal\avatar\Entity\AvatarInterface $avatar */
+    $avatar = $this->entity;
+    $mind_id = (string) $form_state->getValue('mind');
+    $settings = [];
+    if ($this->mindManager->hasDefinition($mind_id)) {
+      $mind = $this->mindManager->createInstance($mind_id, $mind_id === $avatar->getMindId() ? $avatar->getMindSettings() : []);
+      $mind->submitConfigurationForm($form['mind_settings'], SubformState::createForSubform($form['mind_settings'], $form, $form_state));
+      $settings = $mind->getConfiguration();
+    }
+    $avatar->setMind($mind_id, $settings);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function copyFormValuesToEntity($entity, array $form, FormStateInterface $form_state): void {
+    $values = $form_state->getValues();
+    $entity->set('label', trim((string) $values['label']));
+    if ($entity->isNew()) {
+      $entity->set('id', $values['id']);
+    }
+    $entity->setStatus((bool) $values['status']);
+    $entity->set('description', trim((string) $values['description']));
+    $entity->set('persona', trim((string) $values['persona']));
+    $entity->set('greeting', trim((string) $values['greeting']));
+    $entity->set('model', trim((string) $values['model']));
+    $entity->set('voice', [
+      'langcode' => trim((string) $values['voice']['langcode']) ?: 'en',
+      'name' => trim((string) $values['voice']['name']),
+      'rate' => (float) $values['voice']['rate'],
+      'pitch' => (float) $values['voice']['pitch'],
+    ]);
+    $abilities = $values['abilities'];
+    $entity->set('abilities', [
+      'speaking' => (bool) $abilities['speaking'],
+      'microphone' => (bool) $abilities['microphone'],
+      'hands_free' => (bool) $abilities['microphone'] && (bool) $abilities['hands_free'],
+      'cameras' => max(0, min(AvatarInterface::MAX_CAMERAS, (int) $abilities['cameras'])),
+      'camera_send' => $abilities['camera_send'] === 'each_message' ? 'each_message' : 'on_request',
+      'moves' => (bool) $abilities['moves'],
+      'memories' => (bool) $abilities['memories'],
+      'memory_review' => (bool) $abilities['memory_review'],
+      'memory_days' => max(0, (int) $abilities['memory_days']),
+    ]);
+    $people = $values['people'];
+    $entity->set('people', [
+      'bundles' => array_values(array_filter($people['bundles'])),
+      'relation_field' => trim((string) $people['relation_field']),
+      'birth_date_field' => trim((string) $people['birth_date_field']),
+      'about_field' => trim((string) $people['about_field']),
+    ]);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function save(array $form, FormStateInterface $form_state): int {
+    $result = parent::save($form, $form_state);
+    $this->messenger()->addStatus($result === SAVED_NEW
+      ? $this->t('The avatar %label is added.', ['%label' => $this->entity->label()])
+      : $this->t('The avatar %label is saved.', ['%label' => $this->entity->label()]));
+    $form_state->setRedirectUrl($this->entity->toUrl('collection'));
+    return $result;
+  }
+
+}

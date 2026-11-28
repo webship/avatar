@@ -1,0 +1,11 @@
+avatar:
+  version: VERSION
+  js:
+    js/avatar.js: {}
+  css:
+    component:
+      css/avatar.css: {}
+  dependencies:
+    - core/drupal
+    - core/drupalSettings
+    - core/once

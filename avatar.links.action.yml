@@ -1,0 +1,10 @@
+entity.avatar.add_form:
+  route_name: entity.avatar.add_form
+  title: 'Add avatar'
+  appears_on:
+    - entity.avatar.collection
+entity.avatar_memory.add_form:
+  route_name: entity.avatar_memory.add_form
+  title: 'Add memory'
+  appears_on:
+    - entity.avatar_memory.collection

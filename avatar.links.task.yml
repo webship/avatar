@@ -1,0 +1,18 @@
+entity.avatar.collection:
+  title: 'Avatars'
+  route_name: entity.avatar.collection
+  base_route: entity.avatar.collection
+avatar.settings:
+  title: 'Settings'
+  route_name: avatar.settings
+  base_route: entity.avatar.collection
+  weight: 10
+entity.avatar.edit_form:
+  title: 'Edit'
+  route_name: entity.avatar.edit_form
+  base_route: entity.avatar.edit_form
+avatar.page:
+  title: 'Talk'
+  route_name: avatar.page
+  base_route: entity.avatar.edit_form
+  weight: 5

@@ -1,0 +1,701 @@
+/**
+ * @file
+ * Talking with an avatar: the conversation, its voice, the microphone and the
+ * cameras.
+ *
+ * The 3D stage is a JavaScript module (avatar-stage.js) loaded on demand. When
+ * it cannot load, or the browser cannot draw in 3D, a still picture stands in
+ * and everything else works the same.
+ *
+ * A microphone or camera only turns on when the person presses its button,
+ * after the browser has asked them. A badge shows while a camera is on; a
+ * camera picture is taken only for the message it goes with, and nothing is
+ * recorded. Leaving or hiding the page turns everything off.
+ */
+((Drupal, drupalSettings, once) => {
+  const VOWELS = { a: 'aa', e: 'ee', i: 'ih', o: 'oh', u: 'ou', y: 'ih' };
+
+  let tokenRequest = null;
+
+  /**
+   * Returns the CSRF token for the talk requests, fetched once per page.
+   *
+   * @param {string} url
+   *   The token URL.
+   *
+   * @return {Promise<string>}
+   *   The token.
+   */
+  function csrfToken(url) {
+    if (!tokenRequest) {
+      tokenRequest = fetch(url, { credentials: 'same-origin' })
+        .then((response) => (response.ok ? response.text() : ''))
+        .catch(() => '');
+    }
+    return tokenRequest;
+  }
+
+  /**
+   * One avatar on the page.
+   */
+  class AvatarConversation {
+    constructor(root, settings) {
+      this.root = root;
+      this.settings = settings;
+      this.abilities = settings.abilities || {};
+      this.history = [];
+      this.busy = false;
+      this.muted = false;
+      this.speaking = false;
+      this.stage = null;
+      this.cameras = new Map();
+      this.recognition = null;
+      this.listening = false;
+      this.holding = false;
+
+      this.log = root.querySelector('.avatar__log');
+      this.form = root.querySelector('.avatar__form');
+      this.input = root.querySelector('.avatar__input');
+      this.state = root.querySelector('.avatar__state');
+      this.canvas = root.querySelector('.avatar__canvas');
+      this.fallback = root.querySelector('.avatar__fallback');
+
+      this.form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        this.send(this.input.value);
+      });
+      this.setUpMute();
+      this.setUpMicrophone();
+      this.setUpCameras();
+      this.loadStage();
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          this.pause();
+        }
+      });
+      window.addEventListener('pagehide', () => this.pause());
+
+      if (settings.greeting) {
+        this.add('avatar', settings.greeting);
+        this.history.push({ role: 'avatar', text: settings.greeting });
+      }
+    }
+
+    /**
+     * Loads the 3D stage, or shows the still picture.
+     */
+    async loadStage() {
+      const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!this.canDraw()) {
+        this.showFallback();
+        return;
+      }
+      try {
+        const module = await import(this.settings.stage);
+        this.stage = await module.createStage(this.canvas, {
+          model: this.settings.model,
+          moves: Boolean(this.abilities.moves) && !still,
+        });
+        this.root.classList.add('avatar--ready');
+        this.stage.gesture('appear');
+      } catch (error) {
+        // eslint-disable-next-line no-console
+        console.warn('Avatar: the 3D stage could not load.', error);
+        this.showFallback();
+      }
+    }
+
+    canDraw() {
+      try {
+        const probe = document.createElement('canvas');
+        return Boolean(probe.getContext('webgl2') || probe.getContext('webgl'));
+      } catch (error) {
+        return false;
+      }
+    }
+
+    showFallback() {
+      this.canvas.hidden = true;
+      this.fallback.hidden = false;
+      this.root.classList.add('avatar--flat');
+    }
+
+    /**
+     * Adds a line to the conversation.
+     *
+     * @param {string} role
+     *   "person", "avatar" or "error".
+     * @param {string} text
+     *   The text, shown as plain text.
+     */
+    add(role, text) {
+      const line = document.createElement('p');
+      line.className = `avatar__message avatar__message--${role}`;
+      const who = document.createElement('span');
+      who.className = 'avatar__who';
+      if (role === 'person') {
+        who.textContent = Drupal.t('You');
+      } else if (role === 'avatar') {
+        who.textContent = this.settings.label;
+      } else {
+        who.textContent = Drupal.t('Note');
+      }
+      const said = document.createElement('span');
+      said.className = 'avatar__text';
+      said.textContent = text;
+      line.append(who, ' ', said);
+      this.log.append(line);
+      this.log.scrollTop = this.log.scrollHeight;
+    }
+
+    setState(text) {
+      this.state.textContent = text || '';
+    }
+
+    /**
+     * Sends a message, with camera pictures when they go with it.
+     *
+     * @param {string} text
+     *   What the person said or typed.
+     * @param {object} options
+     *   look: TRUE to send a picture from each camera that is on.
+     */
+    async send(text, options = {}) {
+      const message = (text || '').trim();
+      if (this.busy) {
+        return;
+      }
+      const images = this.pictures(Boolean(options.look));
+      if (!message && !images.length) {
+        return;
+      }
+      this.busy = true;
+      this.root.classList.add('avatar--busy');
+      this.stopSpeaking();
+      this.add('person', message || Drupal.t('(shows the camera)'));
+      this.input.value = '';
+      this.setState(Drupal.t('Thinking…'));
+      if (this.stage) {
+        this.stage.gesture('think');
+      }
+      try {
+        const token = await csrfToken(this.settings.tokenUrl);
+        const separator = this.settings.talkUrl.includes('?') ? '&' : '?';
+        const response = await fetch(`${this.settings.talkUrl}${separator}_format=json`, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token },
+          body: JSON.stringify({
+            message,
+            images,
+            history: this.history.slice(-20),
+            person: this.settings.person || null,
+          }),
+        });
+        const reply = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(reply.error || Drupal.t('@name could not answer just now.', { '@name': this.settings.label }));
+        }
+        if (message) {
+          this.history.push({ role: 'person', text: message });
+        }
+        this.history.push({ role: 'avatar', text: reply.text });
+        this.add('avatar', reply.text);
+        if (this.stage && reply.gesture) {
+          this.stage.gesture(reply.gesture);
+        }
+        this.act(reply.actions || {});
+        this.speak(reply.text);
+      } catch (error) {
+        this.add('error', error.message);
+        if (this.stage) {
+          this.stage.gesture('confused');
+        }
+      } finally {
+        this.busy = false;
+        this.root.classList.remove('avatar--busy');
+        this.setState(this.cameras.size ? Drupal.t('Camera on') : '');
+      }
+    }
+
+    /**
+     * Follows what the mind asks of the page.
+     *
+     * @param {object} actions
+     *   camera: "ask" when the avatar would like to see something.
+     */
+    act(actions) {
+      const button = this.root.querySelector('.avatar__camera');
+      if (actions.camera === 'ask' && button && !this.cameras.size) {
+        // Never turns a camera on by itself: it points at the button.
+        button.classList.add('avatar__camera--asked');
+        this.add('error', Drupal.t('@name would like to see. Press "Camera" to show it, if you want to.', { '@name': this.settings.label }));
+      }
+    }
+
+    // The voice.
+    setUpMute() {
+      const mute = this.root.querySelector('.avatar__mute');
+      if (!mute) {
+        return;
+      }
+      if (!('speechSynthesis' in window)) {
+        mute.hidden = true;
+        return;
+      }
+      mute.addEventListener('click', () => {
+        this.muted = !this.muted;
+        mute.setAttribute('aria-pressed', String(this.muted));
+        mute.textContent = this.muted ? Drupal.t('Unmute') : Drupal.t('Mute');
+        if (this.muted) {
+          this.stopSpeaking();
+        }
+      });
+    }
+
+    pickVoice() {
+      const voices = window.speechSynthesis.getVoices();
+      const wanted = this.settings.voice || {};
+      if (wanted.name) {
+        const named = voices.find((voice) => voice.name === wanted.name);
+        if (named) {
+          return named;
+        }
+      }
+      const lang = (wanted.langcode || 'en').toLowerCase();
+      return voices.find((voice) => voice.lang.toLowerCase() === lang)
+        || voices.find((voice) => voice.lang.toLowerCase().startsWith(lang.split('-')[0]))
+        || null;
+    }
+
+    speak(text) {
+      if (!this.abilities.speaking || this.muted || !text || !('speechSynthesis' in window)) {
+        return;
+      }
+      const voice = this.settings.voice || {};
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = voice.langcode || 'en';
+      utterance.rate = voice.rate || 1;
+      utterance.pitch = voice.pitch === undefined ? 1 : voice.pitch;
+      const chosen = this.pickVoice();
+      if (chosen) {
+        utterance.voice = chosen;
+      }
+      utterance.onstart = () => {
+        this.speaking = true;
+        if (this.stage) {
+          this.stage.talking(true);
+        }
+      };
+      utterance.onboundary = (event) => {
+        if (event.name && event.name !== 'word') {
+          return;
+        }
+        this.mouthWord(text.substr(event.charIndex, event.charLength || 8), utterance.rate);
+      };
+      const done = () => {
+        if (this.stage) {
+          this.stage.talking(false);
+        }
+        // A moment's grace, so keep listening does not hear the last word.
+        setTimeout(() => {
+          this.speaking = false;
+        }, 400);
+      };
+      utterance.onend = done;
+      utterance.onerror = done;
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(utterance);
+    }
+
+    mouthWord(word, rate) {
+      if (!this.stage) {
+        return;
+      }
+      const step = 110 / (rate || 1);
+      [...word.toLowerCase()]
+        .map((letter) => VOWELS[letter])
+        .filter(Boolean)
+        .slice(0, 6)
+        .forEach((shape, i) => setTimeout(() => this.stage && this.stage.mouth(shape), i * step));
+    }
+
+    stopSpeaking() {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      if (this.stage) {
+        this.stage.talking(false);
+      }
+    }
+
+    // The microphone.
+    setUpMicrophone() {
+      this.micButton = this.root.querySelector('.avatar__mic');
+      this.listenButton = this.root.querySelector('.avatar__listen');
+      if (!this.micButton) {
+        return;
+      }
+      const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!Recognition) {
+        [this.micButton, this.listenButton].filter(Boolean).forEach((button) => {
+          button.disabled = true;
+          button.title = Drupal.t('This browser cannot recognise speech.');
+        });
+        return;
+      }
+      this.Recognition = Recognition;
+      const mic = this.micButton;
+      mic.addEventListener('pointerdown', (event) => {
+        event.preventDefault();
+        if (mic.setPointerCapture) {
+          mic.setPointerCapture(event.pointerId);
+        }
+        this.holding = true;
+        this.startListening(false);
+      });
+      const release = () => {
+        if (this.holding) {
+          this.holding = false;
+          this.stopListening();
+        }
+      };
+      mic.addEventListener('pointerup', release);
+      mic.addEventListener('pointercancel', release);
+      mic.addEventListener('keydown', (event) => {
+        if ((event.key === ' ' || event.key === 'Enter') && !event.repeat) {
+          event.preventDefault();
+          this.holding = true;
+          this.startListening(false);
+        }
+      });
+      mic.addEventListener('keyup', (event) => {
+        if (event.key === ' ' || event.key === 'Enter') {
+          event.preventDefault();
+          release();
+        }
+      });
+      if (this.listenButton) {
+        this.listenButton.addEventListener('click', () => {
+          this.listening = !this.listening;
+          this.listenButton.setAttribute('aria-pressed', String(this.listening));
+          if (this.listening) {
+            this.startListening(true);
+          } else {
+            this.stopListening();
+          }
+        });
+      }
+    }
+
+    startListening(continuous) {
+      if (this.recognition) {
+        return;
+      }
+      this.stopSpeaking();
+      const recognition = new this.Recognition();
+      recognition.lang = (this.settings.voice && this.settings.voice.langcode) || document.documentElement.lang || 'en';
+      recognition.interimResults = true;
+      recognition.continuous = continuous;
+      let heard = '';
+      recognition.onresult = (event) => {
+        let interim = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const result = event.results[i];
+          if (result.isFinal) {
+            const said = result[0].transcript.trim();
+            if (continuous) {
+              // Its own voice is not the person's turn.
+              if (said && !this.speaking && !this.busy) {
+                this.send(said);
+              }
+            } else {
+              heard = `${heard} ${said}`.trim();
+            }
+          } else {
+            interim += result[0].transcript;
+          }
+        }
+        if (!continuous) {
+          this.input.value = `${heard} ${interim}`.trim();
+        }
+      };
+      recognition.onerror = (event) => {
+        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+          this.listening = false;
+          if (this.listenButton) {
+            this.listenButton.setAttribute('aria-pressed', 'false');
+          }
+          this.add('error', Drupal.t('The microphone was not allowed.'));
+        }
+      };
+      recognition.onend = () => {
+        this.recognition = null;
+        this.micOn(false);
+        if (!continuous && heard) {
+          this.send(heard);
+        } else if (continuous && this.listening) {
+          this.startListening(true);
+        }
+      };
+      this.recognition = recognition;
+      this.micOn(true);
+      try {
+        recognition.start();
+      } catch (error) {
+        this.recognition = null;
+        this.micOn(false);
+      }
+    }
+
+    stopListening() {
+      if (this.recognition) {
+        this.recognition.stop();
+      }
+    }
+
+    micOn(on) {
+      this.root.classList.toggle('avatar--listening', on);
+      if (this.micButton) {
+        this.micButton.setAttribute('aria-pressed', String(on && !this.listening));
+      }
+      this.setState(on ? Drupal.t('Listening…') : '');
+      if (on && this.stage) {
+        this.stage.listening(true);
+      }
+    }
+
+    // The cameras.
+    setUpCameras() {
+      this.cameraBox = this.root.querySelector('.avatar__cameras');
+      this.cameraButton = this.root.querySelector('.avatar__camera');
+      this.lookButton = this.root.querySelector('.avatar__look');
+      if (!this.cameraButton || !this.cameraBox) {
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        this.cameraButton.disabled = true;
+        this.cameraButton.title = Drupal.t('This browser has no camera access.');
+        return;
+      }
+      this.choice = this.cameraBox.querySelector('.avatar__camera-choice');
+      this.choiceList = this.cameraBox.querySelector('.avatar__camera-list');
+      this.feeds = this.cameraBox.querySelector('.avatar__camera-feeds');
+      this.cameraButton.addEventListener('click', () => {
+        this.cameraButton.classList.remove('avatar__camera--asked');
+        if (this.cameras.size) {
+          this.stopCameras();
+        } else {
+          this.chooseCameras();
+        }
+      });
+      this.cameraBox.querySelector('.avatar__camera-start').addEventListener('click', () => this.startChosen());
+      this.cameraBox.querySelector('.avatar__camera-cancel').addEventListener('click', () => {
+        this.choice.hidden = true;
+        this.camerasChanged();
+      });
+      this.choiceList.addEventListener('change', () => this.limitChoice());
+      if (this.lookButton) {
+        this.lookButton.addEventListener('click', () => this.send(this.input.value || Drupal.t('Look at this.'), { look: true }));
+      }
+    }
+
+    async chooseCameras() {
+      let probe;
+      try {
+        // The browser asks the person first.
+        probe = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      } catch (error) {
+        this.add('error', error.name === 'NotAllowedError' ? Drupal.t('The camera was not allowed.') : Drupal.t('No camera was found.'));
+        return;
+      }
+      const devices = (await navigator.mediaDevices.enumerateDevices()).filter((device) => device.kind === 'videoinput');
+      const most = Math.max(1, this.abilities.cameras || 1);
+      if (devices.length <= 1 || most === 1) {
+        const track = probe.getVideoTracks()[0];
+        this.addCamera(probe, (track && track.label) || Drupal.t('Camera'), (track && track.getSettings().deviceId) || 'camera');
+        this.camerasChanged();
+        return;
+      }
+      probe.getTracks().forEach((track) => track.stop());
+      this.choiceList.textContent = '';
+      devices.forEach((device, i) => {
+        const id = `${this.root.id}-camera-${i}`;
+        const label = document.createElement('label');
+        const box = document.createElement('input');
+        box.type = 'checkbox';
+        box.id = id;
+        box.value = device.deviceId;
+        box.dataset.label = device.label || Drupal.t('Camera @number', { '@number': i + 1 });
+        box.checked = i === 0;
+        label.htmlFor = id;
+        label.append(box, ` ${box.dataset.label}`);
+        this.choiceList.append(label);
+      });
+      this.limitChoice();
+      this.cameraBox.hidden = false;
+      this.choice.hidden = false;
+      this.choiceList.querySelector('input').focus();
+    }
+
+    limitChoice() {
+      const most = Math.max(1, this.abilities.cameras || 1);
+      const boxes = [...this.choiceList.querySelectorAll('input')];
+      const chosen = boxes.filter((box) => box.checked).length;
+      boxes.forEach((box) => {
+        box.disabled = !box.checked && chosen >= most;
+      });
+    }
+
+    async startChosen() {
+      const boxes = [...this.choiceList.querySelectorAll('input:checked')];
+      this.choice.hidden = true;
+      // One at a time: some devices refuse two cameras opened together.
+      for (const box of boxes) {
+        try {
+          // eslint-disable-next-line no-await-in-loop
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: { deviceId: { exact: box.value }, width: { ideal: 1280 }, height: { ideal: 720 } },
+            audio: false,
+          });
+          this.addCamera(stream, box.dataset.label, box.value);
+        } catch (error) {
+          this.add('error', Drupal.t('@camera could not start.', { '@camera': box.dataset.label }));
+        }
+      }
+      this.camerasChanged();
+    }
+
+    addCamera(stream, label, id) {
+      const tile = document.createElement('figure');
+      tile.className = 'avatar__feed';
+      const video = document.createElement('video');
+      video.muted = true;
+      video.playsInline = true;
+      video.autoplay = true;
+      video.srcObject = stream;
+      const badge = document.createElement('figcaption');
+      badge.className = 'avatar__badge';
+      badge.textContent = Drupal.t('Camera on: @label', { '@label': label });
+      const off = document.createElement('button');
+      off.type = 'button';
+      off.className = 'avatar__feed-off button button--small';
+      off.textContent = Drupal.t('Turn off');
+      off.addEventListener('click', () => this.stopCamera(id));
+      badge.append(' ', off);
+      tile.append(video, badge);
+      this.feeds.append(tile);
+      stream.getVideoTracks().forEach((track) => track.addEventListener('ended', () => this.stopCamera(id)));
+      this.cameras.set(id, { stream, video, tile, label });
+      video.play().catch(() => {});
+    }
+
+    stopCamera(id) {
+      const camera = this.cameras.get(id);
+      if (!camera) {
+        return;
+      }
+      camera.stream.getTracks().forEach((track) => track.stop());
+      camera.video.srcObject = null;
+      camera.tile.remove();
+      this.cameras.delete(id);
+      this.camerasChanged();
+    }
+
+    stopCameras() {
+      [...this.cameras.keys()].forEach((id) => this.stopCamera(id));
+    }
+
+    camerasChanged() {
+      if (!this.cameraButton) {
+        return;
+      }
+      const on = this.cameras.size > 0;
+      this.cameraBox.hidden = !on && this.choice.hidden;
+      this.cameraButton.setAttribute('aria-pressed', String(on));
+      this.cameraButton.textContent = on ? Drupal.t('Camera off') : Drupal.t('Camera');
+      this.root.classList.toggle('avatar--seeing', on);
+      if (this.lookButton) {
+        this.lookButton.hidden = !on || this.abilities.camera_send === 'each_message';
+      }
+      this.setState(on ? Drupal.t('Camera on') : '');
+    }
+
+    /**
+     * Takes one still from each camera that is on, when one should go.
+     *
+     * @param {boolean} look
+     *   TRUE when the person pressed "Look".
+     *
+     * @return {string[]}
+     *   JPEG data URLs, at most 640 pixels wide.
+     */
+    pictures(look) {
+      if (!this.cameras.size || (!look && this.abilities.camera_send !== 'each_message')) {
+        return [];
+      }
+      const stills = [];
+      this.cameras.forEach((camera) => {
+        const { video, tile } = camera;
+        if (!video.videoWidth) {
+          return;
+        }
+        const width = Math.min(640, video.videoWidth);
+        const height = Math.round((video.videoHeight / video.videoWidth) * width);
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext('2d').drawImage(video, 0, 0, width, height);
+        stills.push(canvas.toDataURL('image/jpeg', 0.72));
+        // A flash on the tile: the person sees the moment that was sent.
+        tile.classList.remove('avatar__feed--flash');
+        // eslint-disable-next-line no-void
+        void tile.offsetWidth;
+        tile.classList.add('avatar__feed--flash');
+      });
+      return stills.slice(0, Math.max(1, this.abilities.cameras || 1));
+    }
+
+    /**
+     * Turns everything off: cameras, the microphone and the voice.
+     */
+    pause() {
+      this.stopCameras();
+      this.listening = false;
+      if (this.listenButton) {
+        this.listenButton.setAttribute('aria-pressed', 'false');
+      }
+      if (this.recognition) {
+        this.recognition.abort();
+      }
+      this.stopSpeaking();
+    }
+  }
+
+  /**
+   * Starts each avatar on the page.
+   *
+   * @type {Drupal~behavior}
+   */
+  Drupal.behaviors.avatar = {
+    attach(context, settings) {
+      const avatars = (settings.avatar && settings.avatar.avatars) || {};
+      once('avatar', '.avatar[data-avatar-id]', context).forEach((root) => {
+        const avatar = avatars[root.dataset.avatarId];
+        if (avatar) {
+          root.avatarConversation = new AvatarConversation(root, avatar);
+        }
+      });
+    },
+    detach(context, settings, trigger) {
+      if (trigger !== 'unload') {
+        return;
+      }
+      once.remove('avatar', '.avatar[data-avatar-id]', context).forEach((root) => {
+        if (root.avatarConversation) {
+          root.avatarConversation.pause();
+        }
+      });
+    },
+  };
+})(Drupal, drupalSettings, once);

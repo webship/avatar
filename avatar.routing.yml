@@ -1,0 +1,33 @@
+avatar.page:
+  path: '/avatar/{avatar}'
+  defaults:
+    _controller: '\Drupal\avatar\Controller\AvatarController::page'
+    _title_callback: '\Drupal\avatar\Controller\AvatarController::title'
+  requirements:
+    _entity_access: 'avatar.view'
+  options:
+    parameters:
+      avatar:
+        type: 'entity:avatar'
+
+avatar.talk:
+  path: '/avatar/{avatar}/talk'
+  defaults:
+    _controller: '\Drupal\avatar\Controller\AvatarController::talk'
+  methods: [POST]
+  requirements:
+    _entity_access: 'avatar.view'
+    _csrf_request_header_token: 'TRUE'
+    _format: 'json'
+  options:
+    parameters:
+      avatar:
+        type: 'entity:avatar'
+
+avatar.settings:
+  path: '/admin/structure/avatar/settings'
+  defaults:
+    _form: '\Drupal\avatar\Form\AvatarSettingsForm'
+    _title: 'Avatar settings'
+  requirements:
+    _permission: 'administer avatars'

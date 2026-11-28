@@ -1,0 +1,20 @@
+{
+  "name": "drupal-avatar",
+  "private": true,
+  "description": "Development tools of the Avatar module: the Druplicon builder and the webship-js acceptance tests.",
+  "license": "GPL-2.0-or-later",
+  "engines": {
+    "node": ">= 24"
+  },
+  "packageManager": "yarn@4.18.1",
+  "scripts": {
+    "test": "node ./node_modules/@cucumber/cucumber/bin/cucumber.js --config cucumber.js",
+    "test:dry": "node ./node_modules/@cucumber/cucumber/bin/cucumber.js --config cucumber.js --dry-run",
+    "build:druplicon": "node tools/build-druplicon.mjs"
+  },
+  "devDependencies": {
+    "@webship-js/drupal-cms-steps": "^2.2.5",
+    "three": "0.185.1",
+    "webship-js": "^2.0.20"
+  }
+}

@@ -1,0 +1,13 @@
+services:
+  plugin.manager.avatar_mind:
+    class: Drupal\avatar\AvatarMindManager
+    parent: default_plugin_manager
+  Drupal\avatar\AvatarMindManager: '@plugin.manager.avatar_mind'
+  avatar.people:
+    class: Drupal\avatar\AvatarPeople
+    autowire: true
+  Drupal\avatar\AvatarPeople: '@avatar.people'
+  avatar.builder:
+    class: Drupal\avatar\AvatarBuilder
+    autowire: true
+  Drupal\avatar\AvatarBuilder: '@avatar.builder'

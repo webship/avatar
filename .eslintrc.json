@@ -1,0 +1,8 @@
+{
+  "overrides": [
+    {
+      "files": ["js/avatar-stage.js"],
+      "parserOptions": { "sourceType": "module" }
+    }
+  ]
+}

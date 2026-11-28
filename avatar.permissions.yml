@@ -1,0 +1,14 @@
+administer avatars:
+  title: 'Administer avatars'
+  description: 'Add, change and remove avatars, and change the avatar settings.'
+  restrict access: true
+talk to avatars:
+  title: 'Talk to avatars'
+  description: 'Type or speak to an enabled avatar and hear it answer.'
+use avatar cameras:
+  title: 'Show avatars something with a camera'
+  description: 'Turn on one or more cameras for an avatar that may use them. The browser still asks first, a badge shows while a camera is on, and nothing is recorded.'
+manage avatar memories:
+  title: 'Manage what avatars remember'
+  description: 'See, add, approve, change and delete the notes avatars keep about people.'
+  restrict access: true

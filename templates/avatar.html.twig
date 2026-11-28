@@ -1,0 +1,55 @@
+{#
+/**
+ * @file
+ * Default theme implementation of an avatar people can talk to.
+ *
+ * Available variables:
+ * - attributes: HTML attributes for the wrapper.
+ * - avatar_id: The avatar's machine name.
+ * - label: The avatar's name.
+ * - height: The stage height in pixels.
+ * - full: TRUE on the avatar's own page.
+ * - abilities: What it may do: speaking, microphone, hands_free, cameras.
+ * - fallback_image: A picture shown when the browser cannot draw in 3D.
+ * - element_id: A unique ID for the wrapper.
+ *
+ * @ingroup themeable
+ */
+#}
+<section{{ attributes.setAttribute('aria-label', 'Talk with @name'|t({'@name': label})) }} style="--avatar-height: {{ height }}px">
+  <div class="avatar__stage">
+    <canvas class="avatar__canvas" aria-hidden="true"></canvas>
+    <img class="avatar__fallback" src="{{ fallback_image }}" alt="{{ label }}" hidden>
+    <p class="avatar__state" aria-hidden="true"></p>
+  </div>
+  {% if abilities.cameras %}
+    <div class="avatar__cameras" hidden>
+      <div class="avatar__camera-choice" hidden>
+        <p class="avatar__camera-question">{{ 'Which cameras may @name see?'|t({'@name': label}) }}</p>
+        <div class="avatar__camera-list"></div>
+        <button type="button" class="avatar__camera-start button button--small">{{ 'Turn on'|t }}</button>
+        <button type="button" class="avatar__camera-cancel button button--small">{{ 'Cancel'|t }}</button>
+      </div>
+      <div class="avatar__camera-feeds"></div>
+    </div>
+  {% endif %}
+  <div class="avatar__log" role="log" aria-live="polite" aria-label="{{ 'Conversation with @name'|t({'@name': label}) }}"></div>
+  <form class="avatar__form" novalidate>
+    <label class="visually-hidden" for="{{ element_id }}-message">{{ 'Message to @name'|t({'@name': label}) }}</label>
+    <input id="{{ element_id }}-message" class="avatar__input form-text" type="text" name="message" maxlength="2000" autocomplete="off" placeholder="{{ 'Say something to @name'|t({'@name': label}) }}">
+    {% if abilities.microphone %}
+      <button type="button" class="avatar__mic button" aria-pressed="false" title="{{ 'Hold to talk, or press Space while the button has focus'|t }}">{{ 'Hold to talk'|t }}</button>
+      {% if abilities.hands_free %}
+        <button type="button" class="avatar__listen button" aria-pressed="false">{{ 'Keep listening'|t }}</button>
+      {% endif %}
+    {% endif %}
+    {% if abilities.cameras %}
+      <button type="button" class="avatar__camera button" aria-pressed="false">{{ 'Camera'|t }}</button>
+      <button type="button" class="avatar__look button" hidden>{{ 'Look'|t }}</button>
+    {% endif %}
+    {% if abilities.speaking %}
+      <button type="button" class="avatar__mute button" aria-pressed="false">{{ 'Mute'|t }}</button>
+    {% endif %}
+    <button type="submit" class="avatar__send button button--primary">{{ 'Send'|t }}</button>
+  </form>
+</section>

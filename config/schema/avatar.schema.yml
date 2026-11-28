@@ -1,0 +1,127 @@
+avatar.settings:
+  type: config_object
+  label: 'Avatar settings'
+  mapping:
+    libraries:
+      type: string
+      label: 'Where the browser loads three.js and three-vrm from: auto, cdn or local'
+
+avatar.avatar.*:
+  type: config_entity
+  label: 'Avatar'
+  mapping:
+    id:
+      type: machine_name
+      label: 'ID'
+    label:
+      type: required_label
+      label: 'Name'
+    description:
+      type: text
+      label: 'Description'
+    persona:
+      type: text
+      label: 'Persona'
+    greeting:
+      type: text
+      label: 'Greeting'
+    model:
+      type: string
+      label: 'Model'
+    voice:
+      type: mapping
+      label: 'Voice'
+      mapping:
+        langcode:
+          type: string
+          label: 'Language'
+        name:
+          type: string
+          label: 'Browser voice name'
+        rate:
+          type: float
+          label: 'Rate'
+        pitch:
+          type: float
+          label: 'Pitch'
+    abilities:
+      type: mapping
+      label: 'Abilities'
+      mapping:
+        speaking:
+          type: boolean
+          label: 'Speaks its answers'
+        microphone:
+          type: boolean
+          label: 'Offers the microphone'
+        hands_free:
+          type: boolean
+          label: 'Offers keep listening'
+        cameras:
+          type: integer
+          label: 'Cameras at once'
+        camera_send:
+          type: string
+          label: 'When camera stills go with a message'
+        moves:
+          type: boolean
+          label: 'Moves'
+        memories:
+          type: boolean
+          label: 'Remembers people'
+        memory_review:
+          type: boolean
+          label: 'Memories it makes wait for review'
+        memory_days:
+          type: integer
+          label: 'Days a memory is kept'
+    people:
+      type: mapping
+      label: 'People'
+      mapping:
+        bundles:
+          type: sequence
+          label: 'Content types that are people'
+          sequence:
+            type: string
+            label: 'Content type'
+        relation_field:
+          type: string
+          label: 'Relation or role field'
+        birth_date_field:
+          type: string
+          label: 'Birth date or age field'
+        about_field:
+          type: string
+          label: 'About field'
+    mind:
+      type: string
+      label: 'Mind plugin'
+    mind_settings:
+      type: avatar.mind_settings.[%parent.mind]
+      label: 'Mind settings'
+
+avatar.mind_settings.*:
+  type: mapping
+  label: 'Mind settings'
+
+avatar.mind_settings.scripted:
+  type: mapping
+  label: 'Scripted answers'
+  mapping:
+    answers:
+      type: sequence
+      label: 'Answers'
+      sequence:
+        type: mapping
+        label: 'Answer'
+        mapping:
+          keywords:
+            type: string
+            label: 'Keywords'
+          answer:
+            type: text
+            label: 'Answer'
+    fallback:
+      type: text
+      label: 'Fallback answer'

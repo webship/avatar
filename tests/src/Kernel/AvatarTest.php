@@ -1,0 +1,180 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Drupal\Tests\avatar\Kernel;
+
+use Drupal\avatar\AvatarTurn;
+use Drupal\avatar\Entity\Avatar;
+use Drupal\field\Entity\FieldConfig;
+use Drupal\field\Entity\FieldStorageConfig;
+use Drupal\KernelTests\KernelTestBase;
+use Drupal\node\Entity\Node;
+use Drupal\node\Entity\NodeType;
+use Drupal\Tests\user\Traits\UserCreationTrait;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+
+/**
+ * Tests avatars, their scripted mind, the people they know and memories.
+ */
+#[Group('avatar')]
+#[RunTestsInSeparateProcesses]
+final class AvatarTest extends KernelTestBase {
+
+  use UserCreationTrait;
+
+  /**
+   * {@inheritdoc}
+   */
+  protected static $modules = [
+    'system',
+    'user',
+    'node',
+    'field',
+    'text',
+    'options',
+    'datetime',
+    'avatar',
+  ];
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function setUp(): void {
+    parent::setUp();
+    $this->installEntitySchema('user');
+    $this->installEntitySchema('node');
+    $this->installEntitySchema('avatar_memory');
+    $this->installSchema('node', ['node_access']);
+    $this->installConfig(['system', 'node', 'avatar']);
+    NodeType::create(['type' => 'person', 'name' => 'Person'])->save();
+    $this->setUpCurrentUser([], ['access content', 'create person content']);
+    FieldStorageConfig::create([
+      'field_name' => 'field_relation',
+      'entity_type' => 'node',
+      'type' => 'list_string',
+      'settings' => ['allowed_values' => ['mother' => 'Mother', 'son' => 'Son']],
+    ])->save();
+    FieldConfig::create(['field_name' => 'field_relation', 'entity_type' => 'node', 'bundle' => 'person'])->save();
+    FieldStorageConfig::create([
+      'field_name' => 'field_birth_date',
+      'entity_type' => 'node',
+      'type' => 'datetime',
+      'settings' => ['datetime_type' => 'date'],
+    ])->save();
+    FieldConfig::create(['field_name' => 'field_birth_date', 'entity_type' => 'node', 'bundle' => 'person'])->save();
+    FieldStorageConfig::create([
+      'field_name' => 'field_about',
+      'entity_type' => 'node',
+      'type' => 'text_long',
+    ])->save();
+    FieldConfig::create(['field_name' => 'field_about', 'entity_type' => 'node', 'bundle' => 'person'])->save();
+  }
+
+  /**
+   * The Druplicon comes with safe defaults, and recipes can change them.
+   */
+  public function testDefaultsAndActionMethods(): void {
+    $avatar = Avatar::load('druplicon');
+    $this->assertNotNull($avatar);
+    $abilities = $avatar->getAbilities();
+    $this->assertFalse($abilities['microphone']);
+    $this->assertSame(0, $abilities['cameras']);
+    $this->assertSame('scripted', $avatar->getMindId());
+
+    // Keep listening is part of the microphone; unknown keys are dropped.
+    $avatar->setAbilities(['hands_free' => TRUE, 'cameras' => 9, 'flying' => TRUE]);
+    $abilities = $avatar->getAbilities();
+    $this->assertFalse($abilities['hands_free']);
+    $this->assertSame(4, $abilities['cameras']);
+    $this->assertArrayNotHasKey('flying', $abilities);
+
+    \Drupal::service('plugin.manager.config_action')->applyAction(
+      'entity_method:avatar.avatar:setAbilities',
+      'avatar.avatar.druplicon',
+      ['microphone' => TRUE, 'cameras' => 2],
+    );
+    $avatar = Avatar::load('druplicon');
+    $this->assertTrue($avatar->getAbility('microphone'));
+    $this->assertSame(2, $avatar->getAbility('cameras'));
+  }
+
+  /**
+   * The scripted mind greets, answers by keyword and says what it cannot do.
+   */
+  public function testScriptedMind(): void {
+    $avatar = Avatar::load('druplicon');
+    $mind = \Drupal::service('plugin.manager.avatar_mind')->getMind($avatar);
+
+    $reply = $mind->respond(new AvatarTurn($avatar, ''));
+    $this->assertSame($avatar->getGreeting(), $reply->text);
+    $this->assertSame('wave', $reply->gesture);
+
+    $reply = $mind->respond(new AvatarTurn($avatar, 'So, what is Drupal?'));
+    $this->assertStringContainsString('open source', $reply->text);
+    $this->assertSame('nod', $reply->gesture);
+
+    $reply = $mind->respond(new AvatarTurn($avatar, 'Tell me about quantum gravity'));
+    $this->assertStringContainsString('I do not know that one yet', $reply->text);
+
+    $still = ['mime' => 'image/jpeg', 'data' => 'not used'];
+    $reply = $mind->respond(new AvatarTurn($avatar, 'Look at this', [$still]));
+    $this->assertStringContainsString('cannot see pictures', $reply->text);
+  }
+
+  /**
+   * An avatar knows its people and keeps memories that wait for review.
+   */
+  public function testPeopleAndMemories(): void {
+    $avatar = Avatar::create([
+      'id' => 'family',
+      'label' => 'Family helper',
+      'mind' => 'scripted',
+    ]);
+    $avatar->setAbilities(['memories' => TRUE, 'memory_review' => TRUE]);
+    $avatar->setPeopleSettings([
+      'bundles' => ['person'],
+      'relation_field' => 'field_relation',
+      'birth_date_field' => 'field_birth_date',
+      'about_field' => 'field_about',
+    ]);
+    $avatar->save();
+
+    $birth = (new \DateTimeImmutable('-10 years -2 days'))->format('Y-m-d');
+    $person = Node::create([
+      'type' => 'person',
+      'title' => 'Sami Tester',
+      'field_relation' => 'son',
+      'field_birth_date' => $birth,
+      'field_about' => ['value' => '<p>Loves <strong>maths</strong>.</p>', 'format' => 'plain_text'],
+    ]);
+    $person->save();
+
+    /** @var \Drupal\avatar\AvatarPeople $people */
+    $people = \Drupal::service('avatar.people');
+    $this->assertSame('Sami Tester', $people->find($avatar, 'sami')?->label());
+    $about = $people->describe($avatar, $person);
+    $this->assertSame('Son', $about['relation']);
+    $this->assertSame(10, $about['age']);
+    $this->assertSame('Loves maths.', $about['about']);
+
+    // A note the avatar makes waits for review and is not used yet.
+    $memory = $people->remember($avatar, $person, 'Has a maths test on Friday.');
+    $this->assertNotNull($memory);
+    $this->assertFalse($memory->isPublished());
+    $this->assertSame([], $people->describe($avatar, $person)['memories']);
+    $this->assertSame($memory->id(), $people->remember($avatar, $person, 'Has a maths test on Friday.')->id());
+
+    $memory->setPublished()->save();
+    $this->assertSame(['Has a maths test on Friday.'], $people->describe($avatar, $person)['memories']);
+
+    // A note from the person is approved at once.
+    $this->assertTrue($people->remember($avatar, $person, 'Likes football.', 'person')->isPublished());
+
+    // When the person goes, what the avatar remembers about them goes too.
+    $person->delete();
+    $this->assertSame(0, (int) \Drupal::entityTypeManager()->getStorage('avatar_memory')->getQuery()->accessCheck(FALSE)->count()->execute());
+  }
+
+}

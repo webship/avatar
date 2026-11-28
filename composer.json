@@ -1,0 +1,17 @@
+{
+    "name": "drupal/avatar",
+    "description": "Talking avatars that site builders manage: a 3D character with a voice, ears and eyes, that remembers the people it knows.",
+    "type": "drupal-module",
+    "license": "GPL-2.0-or-later",
+    "homepage": "https://www.drupal.org/project/avatar",
+    "support": {
+        "issues": "https://www.drupal.org/project/issues/avatar",
+        "source": "https://git.drupalcode.org/project/avatar"
+    },
+    "require": {
+        "drupal/core": "^11.2 || ^12"
+    },
+    "suggest": {
+        "drupal/ai_avatar": "Gives an avatar a Drupal AI mind, ears, voice and eyes."
+    }
+}
