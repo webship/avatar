@@ -149,12 +149,15 @@ class AvatarBuilder {
   }
 
   /**
-   * Adds the import map, through Canvas when it is there.
+   * Adds the import map to a render array, through Canvas when it is there.
    *
    * Canvas keeps one import map per page and merges what modules attach
-   * under "import_maps"; without Canvas the avatar writes its own.
+   * under "import_maps"; without Canvas the avatar writes its own. An import
+   * map belongs in the page's head: attach it to the page (for example in
+   * hook_page_attachments()) when the avatar is drawn inside something
+   * BigPipe streams later, such as a personalized block.
    */
-  protected function attachImportMap(array &$build): void {
+  public function attachImportMap(array &$build): void {
     $imports = $this->importMap();
     if ($this->moduleHandler->moduleExists('canvas')) {
       foreach ($imports as $specifier => $url) {
