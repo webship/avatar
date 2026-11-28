@@ -34,6 +34,11 @@ Drupal AI mind, ears and voice, and eyes that can see a camera picture.
   relation or role, birth date or age, and "about". It knows them, works out
   their age each day, and keeps short notes about them. People of a content
   type without the relation field are named by their kind ("Student").
+- **What it may look up**: choose content types an avatar may find and read
+  (homework and materials, policies, questions and answers). The
+  `avatar.knowledge` service searches them and reads an item as the person
+  talking sees it on its page, published content they may see only; recipes
+  set it with the `setKnowledge` config action.
 - **Minds as plugins**: `#[AvatarMind]` plugins decide how an avatar answers.
 
 ## Privacy and safety

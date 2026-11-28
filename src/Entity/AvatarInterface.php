@@ -50,6 +50,13 @@ interface AvatarInterface extends ConfigEntityInterface {
   ];
 
   /**
+   * Which content an avatar may look up and read.
+   */
+  public const DEFAULT_KNOWLEDGE = [
+    'bundles' => [],
+  ];
+
+  /**
    * The most cameras a person may turn on at once for one avatar.
    */
   public const MAX_CAMERAS = 4;
@@ -98,6 +105,11 @@ interface AvatarInterface extends ConfigEntityInterface {
   public function getPeopleSettings(): array;
 
   /**
+   * Returns which content this avatar may look up and read, defaults included.
+   */
+  public function getKnowledgeSettings(): array;
+
+  /**
    * Returns the ID of the mind plugin.
    */
   public function getMindId(): string;
@@ -125,6 +137,13 @@ interface AvatarInterface extends ConfigEntityInterface {
    * Changes where the people it knows are kept; the rest stays.
    */
   public function setPeopleSettings(array $people): static;
+
+  /**
+   * Changes which content it may look up; the rest stays.
+   *
+   * In a recipe: setKnowledge: { bundles: [homework, material] }.
+   */
+  public function setKnowledge(array $knowledge): static;
 
   /**
    * Changes the voice; the rest stays.

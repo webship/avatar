@@ -11,3 +11,7 @@ services:
     class: Drupal\avatar\AvatarBuilder
     autowire: true
   Drupal\avatar\AvatarBuilder: '@avatar.builder'
+  avatar.knowledge:
+    class: Drupal\avatar\AvatarKnowledge
+    autowire: true
+  Drupal\avatar\AvatarKnowledge: '@avatar.knowledge'

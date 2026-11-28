@@ -232,6 +232,20 @@ class AvatarForm extends EntityForm {
       '#default_value' => $people['about_field'],
     ];
 
+    $form['knowledge'] = [
+      '#type' => 'details',
+      '#title' => $this->t('What it may look up'),
+      '#tree' => TRUE,
+      '#open' => !empty($avatar->getKnowledgeSettings()['bundles']),
+    ];
+    $form['knowledge']['bundles'] = [
+      '#type' => 'checkboxes',
+      '#title' => $this->t('Content types it may look up and read'),
+      '#description' => $this->t('A mind that uses tools can find and read this content, as the person talking may see it: homework and materials, policies, questions and answers.'),
+      '#options' => $types,
+      '#default_value' => $avatar->getKnowledgeSettings()['bundles'],
+    ];
+
     $mind_id = $form_state->getValue('mind') ?: $avatar->getMindId();
     $form['mind'] = [
       '#type' => 'select',
@@ -353,6 +367,9 @@ class AvatarForm extends EntityForm {
       'relation_field' => trim((string) $people['relation_field']),
       'birth_date_field' => trim((string) $people['birth_date_field']),
       'about_field' => trim((string) $people['about_field']),
+    ]);
+    $entity->set('knowledge', [
+      'bundles' => array_values(array_filter($values['knowledge']['bundles'] ?? [])),
     ]);
   }
 

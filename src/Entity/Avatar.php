@@ -63,6 +63,7 @@ use Drupal\Core\StringTranslation\TranslatableMarkup;
     'voice',
     'abilities',
     'people',
+    'knowledge',
     'mind',
     'mind_settings',
   ],
@@ -113,6 +114,11 @@ class Avatar extends ConfigEntityBase implements AvatarInterface {
    * Where the people it knows are kept.
    */
   protected array $people = [];
+
+  /**
+   * Which content it may look up and read.
+   */
+  protected array $knowledge = [];
 
   /**
    * The mind plugin ID.
@@ -223,6 +229,24 @@ class Avatar extends ConfigEntityBase implements AvatarInterface {
   /**
    * {@inheritdoc}
    */
+  public function getKnowledgeSettings(): array {
+    $knowledge = $this->knowledge + self::DEFAULT_KNOWLEDGE;
+    $knowledge['bundles'] = array_values(array_filter((array) $knowledge['bundles']));
+    return $knowledge;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  #[ActionMethod(adminLabel: new TranslatableMarkup('Set what it may look up'), pluralize: FALSE)]
+  public function setKnowledge(array $knowledge): static {
+    $this->knowledge = array_intersect_key($knowledge, self::DEFAULT_KNOWLEDGE) + $this->knowledge;
+    return $this;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   #[ActionMethod(adminLabel: new TranslatableMarkup('Set abilities'), pluralize: FALSE)]
   public function setAbilities(array $abilities): static {
     $this->abilities = array_intersect_key($abilities, self::DEFAULT_ABILITIES) + $this->abilities;
@@ -257,7 +281,7 @@ class Avatar extends ConfigEntityBase implements AvatarInterface {
     if ($definition && !empty($definition['provider']) && $definition['provider'] !== 'avatar') {
       $this->addDependency('module', $definition['provider']);
     }
-    foreach ($this->getPeopleSettings()['bundles'] as $bundle) {
+    foreach (array_unique([...$this->getPeopleSettings()['bundles'], ...$this->getKnowledgeSettings()['bundles']]) as $bundle) {
       $type = \Drupal::entityTypeManager()->getStorage('node_type')->load($bundle);
       if ($type) {
         $this->addDependency('config', $type->getConfigDependencyName());

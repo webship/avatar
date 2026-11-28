@@ -35,6 +35,7 @@ final class AvatarTest extends KernelTestBase {
     'text',
     'options',
     'datetime',
+    'filter',
     'avatar',
   ];
 
@@ -47,7 +48,7 @@ final class AvatarTest extends KernelTestBase {
     $this->installEntitySchema('node');
     $this->installEntitySchema('avatar_memory');
     $this->installSchema('node', ['node_access']);
-    $this->installConfig(['system', 'node', 'avatar']);
+    $this->installConfig(['system', 'node', 'filter', 'avatar']);
     NodeType::create(['type' => 'person', 'name' => 'Person'])->save();
     $this->setUpCurrentUser([], ['access content', 'create person content']);
     FieldStorageConfig::create([
@@ -127,6 +128,57 @@ final class AvatarTest extends KernelTestBase {
     $turn = new AvatarTurn($avatar, 'Where are the tasks?', page: $page);
     $this->assertSame(['Family', 'Tasks'], $turn->page['places']);
     $this->assertSame([], (new AvatarTurn($avatar, 'Hi'))->page);
+  }
+
+  /**
+   * An avatar finds and reads the content it may look up, as people see it.
+   */
+  public function testKnowledge(): void {
+    NodeType::create(['type' => 'homework', 'name' => 'Homework'])->save();
+    FieldConfig::create([
+      'field_name' => 'field_about',
+      'entity_type' => 'node',
+      'bundle' => 'homework',
+      'label' => 'What to do',
+    ])->save();
+    \Drupal::service('entity_display.repository')->getViewDisplay('node', 'homework')
+      ->setComponent('field_about', ['type' => 'text_default', 'label' => 'inline'])
+      ->save();
+    $avatar = Avatar::create(['id' => 'tutor', 'label' => 'Tutor', 'mind' => 'scripted']);
+    $avatar->setKnowledge(['bundles' => ['homework']])->save();
+    $this->assertSame(['homework'], Avatar::load('tutor')->getKnowledgeSettings()['bundles']);
+    $this->assertContains('node.type.homework', Avatar::load('tutor')->getDependencies()['config']);
+
+    $about = static fn (string $text) => ['value' => $text, 'format' => 'plain_text'];
+    $fractions = Node::create([
+      'type' => 'homework',
+      'title' => 'Fractions worksheet',
+      'field_about' => $about('Shade one half of each shape.'),
+    ]);
+    $fractions->save();
+    Node::create(['type' => 'homework', 'title' => 'Spelling', 'field_about' => $about('Learn ten words.')])->save();
+    $draft = Node::create(['type' => 'homework', 'title' => 'Fractions test', 'status' => 0]);
+    $draft->save();
+    Node::create(['type' => 'person', 'title' => 'Fractions fan', 'field_about' => $about('Loves fractions.')])->save();
+
+    /** @var \Drupal\avatar\AvatarKnowledge $knowledge */
+    $knowledge = \Drupal::service('avatar.knowledge');
+    // Words in the title or the text, of published content it may read.
+    $found = $knowledge->search($avatar, 'fractions');
+    $this->assertSame(['Fractions worksheet'], array_column($found, 'title'));
+    $this->assertSame('Homework', $found[0]['type']);
+    $this->assertSame(['Spelling'], array_column($knowledge->search($avatar, 'ten words'), 'title'));
+    $this->assertCount(2, $knowledge->search($avatar, ''));
+
+    // It reads an item as people see it on its page.
+    $read = $knowledge->read($avatar, $fractions->id());
+    $this->assertSame('Fractions worksheet', $read['title']);
+    $this->assertStringContainsString('What to do', $read['text']);
+    $this->assertStringContainsString('Shade one half of each shape.', $read['text']);
+    $this->assertNull($knowledge->read($avatar, $draft->id()));
+
+    // An avatar without knowledge finds nothing.
+    $this->assertSame([], $knowledge->search(Avatar::load('druplicon'), 'fractions'));
   }
 
   /**

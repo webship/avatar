@@ -75,6 +75,16 @@ avatar.avatar.*:
         memory_days:
           type: integer
           label: 'Days a memory is kept'
+    knowledge:
+      type: mapping
+      label: 'What it may look up'
+      mapping:
+        bundles:
+          type: sequence
+          label: 'Content types it may look up and read'
+          sequence:
+            type: string
+            label: 'Content type'
     people:
       type: mapping
       label: 'People'
