@@ -84,6 +84,23 @@ offered.
 On a site with Drupal Canvas, the avatar's import map joins the one Canvas
 keeps for the page.
 
+In a recipe, the Druplicon is a config entity, and a recipe installs a
+module's simple configuration only, so import it by name to have it:
+
+```yaml
+install:
+  - avatar
+config:
+  import:
+    avatar:
+      - avatar.avatar.druplicon
+  actions:
+    avatar.avatar.druplicon:
+      setAbilities:
+        microphone: true
+        cameras: 2
+```
+
 ## Writing a mind
 
 ```php

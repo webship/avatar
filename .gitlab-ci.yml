@@ -38,6 +38,18 @@ variables:
     YARN_RC_FILENAME: .yarnrc.core.yml
     YARN_NODE_LINKER: node-modules
 
+# Drupal core's own Yarn (4.9) would read this project's .yarnrc.yml, whose
+# settings it does not know; the lint jobs use core's settings only.
+stylelint:
+  variables:
+    YARN_RC_FILENAME: .yarnrc.core.yml
+    YARN_NODE_LINKER: node-modules
+
+eslint:
+  variables:
+    YARN_RC_FILENAME: .yarnrc.core.yml
+    YARN_NODE_LINKER: node-modules
+
 .functional-testing:
   extends: .testing-job-base
   stage: test
@@ -103,7 +115,7 @@ variables:
     # The accounts get random passwords, kept in this job's environment only.
     - export DRUPAL_ADMIN_USER=webmaster AVATAR_TALKER_USER=avatar_talker DRUPAL_AUTHENTICATED_USER=authenticated_user
     - export DRUPAL_ADMIN_PASS=$(openssl rand -hex 12) AVATAR_TALKER_PASS=$(openssl rand -hex 12) DRUPAL_AUTHENTICATED_PASS=$(openssl rand -hex 12)
-    - $DRUSH_BIN --root=$_BUILD_DIR/web site:install $INSTALL_PROFILE --db-url=$SIMPLETEST_DB --account-name=webmaster --account-pass="$DRUPAL_ADMIN_PASS" --account-mail=webmaster@example.test --site-name="Avatar" -y
+    - $DRUSH_BIN --root=$_BUILD_DIR/web site:install $INSTALL_PROFILE --db-url=$SIMPLETEST_DB --account-name=webmaster --account-pass="$DRUPAL_ADMIN_PASS" --account-mail=webmaster@example.test --site-name="Avatar" -y | grep -v "/user/reset/"
     - $DRUSH_BIN --root=$_BUILD_DIR/web recipe "$CI_PROJECT_DIR/tests/recipes/avatar_test" -y
     - $DRUSH_BIN --root=$_BUILD_DIR/web user:create avatar_talker --mail=avatar_talker@example.test --password="$AVATAR_TALKER_PASS"
     - $DRUSH_BIN --root=$_BUILD_DIR/web user:role:add avatar_talker avatar_talker
