@@ -173,8 +173,7 @@ final class AvatarTest extends KernelTestBase {
     // It reads an item as people see it on its page.
     $read = $knowledge->read($avatar, $fractions->id());
     $this->assertSame('Fractions worksheet', $read['title']);
-    $this->assertStringContainsString('What to do', $read['text']);
-    $this->assertStringContainsString('Shade one half of each shape.', $read['text']);
+    $this->assertStringContainsString('What to do: Shade one half of each shape.', $read['text']);
     $this->assertNull($knowledge->read($avatar, $draft->id()));
 
     // An avatar without knowledge finds nothing.

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\avatar;
 
 use Drupal\avatar\Entity\AvatarInterface;
+use Drupal\Core\Entity\Entity\EntityViewDisplay;
 use Drupal\Core\Entity\EntityFieldManagerInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Render\RendererInterface;
@@ -114,15 +115,35 @@ final class AvatarKnowledge {
   }
 
   /**
-   * Returns the plain text of an item's page: its fields and their labels.
+   * Returns the plain text of an item, as its page shows it: "Label: value".
+   *
+   * Each field of its full display, in order and formatted as there, that the
+   * current user may see.
    */
   private function text(NodeInterface $node): string {
-    $build = $this->entityTypeManager->getViewBuilder('node')->view($node, 'full');
-    $html = (string) $this->renderer->renderInIsolation($build);
-    // Each block on a line of its own reads better than one run of words.
-    $html = (string) preg_replace('#</(p|div|li|h[1-6]|tr)>|<br\s*/?>#i', "\$0\n", $html);
-    $text = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5);
-    return trim((string) preg_replace(['/[ \t]+/', '/\s*\n\s*/'], [' ', "\n"], $text));
+    $display = EntityViewDisplay::collectRenderDisplay($node, 'full');
+    $components = $display->getComponents();
+    uasort($components, static fn (array $a, array $b): int => ($a['weight'] ?? 0) <=> ($b['weight'] ?? 0));
+    $lines = [];
+    foreach ($components as $name => $options) {
+      // The title, author and date are not the content of a page: base
+      // fields stay out, the item's title comes with it anyway.
+      if (!$node->hasField($name)
+        || $node->getFieldDefinition($name)->getFieldStorageDefinition()->isBaseField()
+        || $node->get($name)->isEmpty()
+        || !$node->get($name)->access('view')) {
+        continue;
+      }
+      $build = $node->get($name)->view(['label' => 'hidden'] + $options);
+      $html = (string) $this->renderer->renderInIsolation($build);
+      $html = (string) preg_replace('#</(p|div|li|h[1-6]|tr)>|<br\s*/?>#i', "\$0\n", $html);
+      $value = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5);
+      $value = trim((string) preg_replace(['/[ \t]+/', '/\s*\n\s*/'], [' ', "\n"], $value));
+      if ($value !== '') {
+        $lines[] = $node->get($name)->getFieldDefinition()->getLabel() . ': ' . $value;
+      }
+    }
+    return implode("\n", $lines);
   }
 
   /**
