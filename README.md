@@ -32,7 +32,8 @@ Drupal AI mind, ears and voice, and eyes that can see a camera picture.
 - **People and memories**: tell an avatar which content types are people (a
   family member, a teacher, a researcher...) and which fields hold their
   relation or role, birth date or age, and "about". It knows them, works out
-  their age each day, and keeps short notes about them.
+  their age each day, and keeps short notes about them. People of a content
+  type without the relation field are named by their kind ("Student").
 - **Minds as plugins**: `#[AvatarMind]` plugins decide how an avatar answers.
 
 ## Privacy and safety

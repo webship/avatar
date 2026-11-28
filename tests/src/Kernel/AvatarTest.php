@@ -162,6 +162,14 @@ final class AvatarTest extends KernelTestBase {
     $this->assertSame('Sami Tester', $people->find($avatar, 'sami')?->label());
     $about = $people->describe($avatar, $person);
     $this->assertSame('Son', $about['relation']);
+
+    // People of another kind, without the relation field, are named by it.
+    NodeType::create(['type' => 'guest', 'name' => 'Guest'])->save();
+    $avatar->setPeopleSettings(['bundles' => ['person', 'guest']] + $avatar->getPeopleSettings())->save();
+    $guest = Node::create(['type' => 'guest', 'title' => 'Mona Visitor']);
+    $guest->save();
+    $this->assertSame('Guest', $people->describe($avatar, $guest)['relation']);
+    $this->assertSame('Son', $people->describe($avatar, $person)['relation']);
     $this->assertSame(10, $about['age']);
     $this->assertSame('Loves maths.', $about['about']);
 

@@ -113,10 +113,17 @@ class AvatarPeople {
 
   /**
    * Returns how a person is related, or their role, as people read it.
+   *
+   * An avatar may know people of several kinds (students and staff): a
+   * person whose content type has no relation field is named by their kind,
+   * the content type ("Student").
    */
   public function relation(AvatarInterface $avatar, NodeInterface $person): string {
     $field = $avatar->getPeopleSettings()['relation_field'];
-    if ($field === '' || !$person->hasField($field) || $person->get($field)->isEmpty()) {
+    if ($field !== '' && !$person->hasField($field)) {
+      return (string) ($person->get('type')->entity?->label() ?? '');
+    }
+    if ($field === '' || $person->get($field)->isEmpty()) {
       return '';
     }
     $items = $person->get($field);
