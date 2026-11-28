@@ -121,6 +121,12 @@ final class AvatarTest extends KernelTestBase {
     $still = ['mime' => 'image/jpeg', 'data' => 'not used'];
     $reply = $mind->respond(new AvatarTurn($avatar, 'Look at this', [$still]));
     $this->assertStringContainsString('cannot see pictures', $reply->text);
+
+    // A turn knows the page the person is on, for a mind that flies there.
+    $page = ['title' => 'Our family', 'places' => ['Family', 'Tasks']];
+    $turn = new AvatarTurn($avatar, 'Where are the tasks?', page: $page);
+    $this->assertSame(['Family', 'Tasks'], $turn->page['places']);
+    $this->assertSame([], (new AvatarTurn($avatar, 'Hi'))->page);
   }
 
   /**

@@ -17,9 +17,10 @@ Drupal AI mind, ears and voice, and eyes that can see a camera picture.
   *Administration » Structure » Avatars*. Recipes can change them with the
   `setAbilities`, `setPeopleSettings`, `setVoice` and `setMind` config actions.
 - **A 3D stage**: three.js and three-vrm, idle breathing, blinking, a mouth
-  that follows the voice, and gestures (wave, nod, think, explain, point...).
-  People who ask for reduced motion see it still; a browser that cannot draw
-  in 3D gets a picture, and everything else works the same.
+  that follows the voice, gestures (wave, nod, think, explain, point...) and
+  a flying pose for an avatar that flies over the page (the AI Avatar
+  chatbot does). People who ask for reduced motion see it still; a browser
+  that cannot draw in 3D gets a picture, and everything else works the same.
 - **A voice**: answers are spoken with a browser voice you choose, with a
   Mute button.
 - **Ears**: *Hold to talk*, and *Keep listening* that sends each phrase when
@@ -118,7 +119,9 @@ final class MyMind extends AvatarMindBase {
 ```
 
 A turn carries the avatar, the message, the camera pictures (for this turn
-only), the conversation so far and, when known, the person talking. The
+only), the conversation so far, when known the person talking, and the page
+the person is on: its title and the places on it (menu links, headings,
+elements marked with `data-avatar-place`) an avatar can fly to and point at. The
 `avatar.people` service gives a mind the people the avatar knows and what it
 remembers about them.
 

@@ -29,6 +29,9 @@ final class AvatarTurn {
    *   The person talking, when the page knows who it is.
    * @param string $langcode
    *   The language to answer in.
+   * @param array{title?: string, places?: string[]} $page
+   *   The page the person is on: its title, and the places on it the avatar
+   *   can fly to and point at (menu links, headings, marked regions).
    */
   public function __construct(
     public readonly AvatarInterface $avatar,
@@ -37,6 +40,7 @@ final class AvatarTurn {
     public readonly array $history = [],
     public readonly ?NodeInterface $person = NULL,
     public readonly string $langcode = 'en',
+    public readonly array $page = [],
   ) {}
 
 }

@@ -435,6 +435,8 @@ export async function createStage(canvas, options) {
   let current = null;
   let time = 0;
   let talking = false;
+  let flying = 0;
+  let flyingTarget = 0;
   let lastShape = -10;
   let blinkIn = 2 + Math.random() * 3;
   let blink = 0;
@@ -469,6 +471,19 @@ export async function createStage(canvas, options) {
         Math.sin(time * 0.45) * 0.04,
         Math.sin(time * 0.6) * 0.015,
       );
+    }
+    flying += (flyingTarget - flying) * Math.min(1, dt * 4);
+    if (flying > 0.01) {
+      // Flying: arms out like wings, legs trailing, a bob in the air.
+      const f = flying;
+      p.add('leftUpperArm', 0, 0, 0.95 * f);
+      p.add('rightUpperArm', 0, 0, -0.95 * f);
+      p.add('leftLowerArm', 0, 0.2 * f, Math.sin(time * 6) * 0.15 * f);
+      p.add('rightLowerArm', 0, -0.2 * f, -Math.sin(time * 6) * 0.15 * f);
+      p.add('spine', 0.25 * f, 0, 0);
+      p.add('leftUpperLeg', 0.35 * f, 0, 0);
+      p.add('rightUpperLeg', 0.45 * f, 0, 0);
+      o.hipsY += Math.sin(time * 3) * 0.02 * f;
     }
     let face = {};
     if (!current && queue.length) {
@@ -543,7 +558,7 @@ export async function createStage(canvas, options) {
   };
 
   const resize = () => {
-    const rect = canvas.parentElement.getBoundingClientRect();
+    const rect = canvas.getBoundingClientRect();
     const width = Math.max(1, Math.round(rect.width));
     const height = Math.max(1, Math.round(rect.height));
     renderer.setSize(width, height, false);
@@ -555,7 +570,7 @@ export async function createStage(canvas, options) {
     }
   };
   const resizer = new ResizeObserver(resize);
-  resizer.observe(canvas.parentElement);
+  resizer.observe(canvas);
   // Draw only while the avatar is on screen.
   const watcher = new IntersectionObserver((entries) =>
     run(entries.some((e) => e.isIntersecting)),
@@ -586,6 +601,9 @@ export async function createStage(canvas, options) {
         target[shape] = 0.65 + Math.random() * 0.35;
         lastShape = time;
       }
+    },
+    flying(on) {
+      flyingTarget = on && moves ? 1 : 0;
     },
     listening(on) {
       if (on) {
