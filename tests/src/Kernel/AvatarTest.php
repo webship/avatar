@@ -171,6 +171,17 @@ final class AvatarTest extends KernelTestBase {
       $this->assertStringEndsWith("/models/$id.vrm", $settings['model']);
     }
 
+    // A character another module ships: module:name, wherever it is installed.
+    $other = Avatar::load('cora');
+    $other->set('model', 'avatar:sage');
+    $other->set('picture', 'avatar:sage');
+    $this->assertSame('avatar', $builder->characterModule('avatar:sage'));
+    $this->assertNull($builder->characterModule('no_such_module:sage'));
+    $this->assertNull($builder->characterModule('https://example.com/a.vrm'));
+    $this->assertStringEndsWith("$module/images/sage-face.png", $builder->pictureUrl($other, NULL, TRUE));
+    $settings = $builder->build($other)['#attached']['drupalSettings']['avatar']['avatars']['cora'];
+    $this->assertStringEndsWith("$module/models/sage.vrm", $settings['model']);
+
     // Another avatar may use one of them.
     $druplicon = Avatar::load('druplicon');
     $druplicon->set('model', 'sage');

@@ -18,7 +18,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createKit, smooth, EXPRESSIONS } from './character-kit.mjs';
 
-const MODELS = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'models');
+const MODELS_OUT = { dir: path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'models') };
 
 const CHARACTERS = {
   cora: {
@@ -270,11 +270,61 @@ async function build(key) {
     const tg = mergeGeometries(tufts.map((g) => { g.deleteAttribute('uv'); return g; }));
     add('Tufts', tg, hairMat, headW);
     outline('TuftsOutline', tg, headW, OL);
-    // A bushy white moustache.
+  }
+  if (P.hair === 'wild') {
+    // Hair under the cap, and long wild locks out of the sides and the back, in two shades.
+    const under = cap(1.035, 0.62, 1.75);
+    add('Hair', under, mat(C.hairDeep, 'HairDeep', 0.15), headW);
+    const locks = [[], []];
+    // A full, fluffy mane: rounded clumps at the sides and the back, out from the head and down
+    // to the shoulders, in a light and a dark shade.
+    let n = 0;
+    for (const [h, spread, r, ring] of [[0.07, 1.08, 0.05, 0], [0.02, 1.15, 0.06, 1], [-0.04, 1.18, 0.062, 0], [-0.1, 1.14, 0.058, 1], [-0.15, 1.04, 0.05, 0]]) {
+      for (let a = 1.2 + ring * 0.14; a <= Math.PI * 2 - 1.2; a += 0.3) {
+        n += 1;
+        const y = HC.y + h + Math.sin(n * 1.3) * 0.012;
+        const k = Math.max(0.55, Math.sqrt(Math.max(0, 1 - (h / HR.y) ** 2)));
+        const out = spread + Math.sin(n * 2.1) * 0.06;
+        const g = new THREE.SphereGeometry(1, 16, 12);
+        const rr = r * (0.9 + 0.2 * Math.abs(Math.sin(n * 0.7)));
+        g.scale(rr, rr * 1.1, rr * 0.9);
+        g.translate(Math.sin(a) * HR.x * k * out, y, Math.cos(a) * HR.z * k * out - 0.01);
+        g.deleteAttribute('uv');
+        locks[n % 3 === 0 ? 0 : 1].push(g);
+      }
+    }
+    locks.forEach((list, i) => {
+      const g = mergeGeometries(list);
+      add(`Locks${i}`, g, i ? mat(C.hair, 'Hair', 0.18) : mat(C.hairDeep, 'HairDeep', 0.15), headW);
+      outline(`Locks${i}Outline`, g, headW, OL * 0.7);
+    });
+  }
+  if (P.fullBeard) {
+    // A full beard round the jaw, up to sideburns at the ears, below the lips at the front.
+    const pos = []; const index = []; const rows = 22; const cols = 40;
+    for (let r = 0; r <= rows; r++) {
+      for (let c = 0; c <= cols; c++) {
+        const a = -1.45 + (c / cols) * 2.9;
+        const front = Math.cos(a);
+        const yTop = (MY - 0.014) * front ** 2 + (HC.y - 0.005) * (1 - front ** 2);
+        const yBottom = HC.y - HR.y * 0.92;
+        const y = yTop + (yBottom - yTop) * (r / rows);
+        const k = Math.sqrt(Math.max(0.04, 1 - ((y - HC.y) / HR.y) ** 2)) * 1.045;
+        const chin = smooth(0.4, 1, r / rows) * front ** 3;
+        pos.push(Math.sin(a) * HR.x * k, y - chin * 0.03, Math.cos(a) * HR.z * k + chin * 0.022);
+      }
+    }
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const i = r * (cols + 1) + c; const j = i + cols + 1; index.push(i, j, i + 1, j, j + 1, i + 1); }
+    const beard = new THREE.BufferGeometry();
+    beard.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); beard.setIndex(index); beard.computeVertexNormals();
+    add('Beard', beard, new THREE.MeshStandardMaterial({ color: new THREE.Color(C.beard).multiplyScalar(0.85), emissive: C.beard, emissiveIntensity: 0.12, roughness: 1, metalness: 0, side: THREE.DoubleSide, name: 'Beard' }), headW);
+  }
+  if (P.moustache ?? P.hair === 'tufts') {
+    // A bushy moustache.
     const mo = [];
     for (const s of [1, -1]) { const m = new THREE.SphereGeometry(1, 20, 14); m.scale(0.034, 0.016, 0.014); m.rotateZ(s * -0.25); m.translate(s * 0.026, HC.y - 0.087, 0); const p = onHead(s * 0.026, HC.y - 0.087, 0.004); m.translate(0, 0, p.z); mo.push(m); }
     const mg = mergeGeometries(mo);
-    add('Moustache', mg, hairMat, headW);
+    add('Moustache', mg, mat(C.moustache ?? C.hair, 'Moustache', 0.15), headW);
     outline('MoustacheOutline', mg, headW, OL * 0.8);
   }
   if (P.glasses) {
@@ -332,7 +382,7 @@ async function build(key) {
   // The front of the torso at height y, for what is worn on it.
   const torsoR = profile([[0, 0.11, 0.08], [0.3, 0.098, 0.072], [0.62, 0.112, 0.078], [0.85, 0.118, 0.078], [1, 0.05, 0.04]]);
   const onChest = (x, y, lift = 0.003) => { const [ru, rw] = torsoR(Math.min(1, Math.max(0, (y - 0.42) / 0.4))); return new THREE.Vector3(x, y, rw * Math.sqrt(Math.max(0, 1 - (x / ru) ** 2)) + lift); };
-  if (P.bowTie) {
+  if (P.bowTie || P.shirt) {
     // A white shirt front in the jacket's V, and a red bow tie at the collar.
     const shirt = (u, v) => { const y = 0.79 - (1 - v) * 0.5 * 0.16; const half = 0.045 * ((y - 0.63) / 0.16); return onChest(u * Math.max(0.002, half), y, 0.004); };
     K.patch('Shirt', C.collar, 24, shirt, bodyW);
@@ -345,9 +395,11 @@ async function build(key) {
       K.patch(`Lapel${s}`, C.lapel, 16, lapel, bodyW);
     }
     const tie = [];
+    if (P.bowTie) {
     for (const s of [1, -1]) { const w = new THREE.ConeGeometry(0.016, 0.03, 16); w.rotateZ(s * Math.PI / 2); w.translate(s * 0.016, 0.79, onChest(0, 0.79).z + 0.012); tie.push(w); }
     const knot = new THREE.SphereGeometry(0.008, 12, 10); knot.translate(0, 0.79, onChest(0, 0.79).z + 0.014); tie.push(knot);
     add('BowTie', mergeGeometries(tie.map((g) => { g.deleteAttribute('uv'); return g.index ? g : g; }).map((g) => (g.index ? g.toNonIndexed() : g))), mat(C.bowTie, 'BowTie', 0.2), rigid('chest'));
+    }
   } else {
     // A white sailor-style collar.
     const collar = (u, v) => {
@@ -396,7 +448,7 @@ async function build(key) {
     const lx = X(LEG.x);
     const top = [lx, LEG.hip + 0.07, 0]; const end = [lx, 0.06, 0];
     const legW = chain([['hips', top], [`${side}UpperLeg`, [lx, LEG.hip, 0]], [`${side}LowerLeg`, [lx, LEG.knee, 0]], [`${side}Foot`, [lx, LEG.ankle, 0]], [null, end]], 0.035);
-    const leg = sweep([top, [lx, LEG.hip, 0], [lx, LEG.knee, 0], [lx, LEG.ankle, 0], end], profile([[0, 0.05, 0.05], [0.3, 0.045, 0.045], [0.6, 0.036, 0.036], [1, 0.03, 0.03]]), { rows: 40, cols: 20, caps: [1, 0.6] });
+    const leg = sweep([top, [lx, LEG.hip, 0], [lx, LEG.knee, 0], [lx, LEG.ankle, 0], end], profile([[0, 0.05, 0.05], [0.3, 0.045, 0.045], [0.6, 0.036, 0.036], [1, 0.03, 0.03]].map(([t, a, b]) => [t, a * (P.baggy || 1), b * (P.baggy || 1)])), { rows: 40, cols: 20, caps: [1, 0.6] });
     add(`${side}Leg`, leg, mat(C.legs, 'Legs'), legW);
     outline(`${side}LegOutline`, leg, legW, OL);
     const footW = chain([[`${side}Foot`, [lx, 0.05, -0.04]], [`${side}Toes`, [lx, LEG.toes[0], LEG.toes[1]]], [null, [lx, 0.03, 0.14]]], 0.03);
@@ -406,7 +458,7 @@ async function build(key) {
     outline(`${side}ShoeOutline`, shoe, footW, OL);
   }
 
-  const size = await K.writeVrm(path.join(MODELS, P.file), {
+  const size = await K.writeVrm(path.join(MODELS_OUT.dir, P.file), {
     human: HUMAN,
     springs,
     faceCenter: HC.y - 0.02,
@@ -416,11 +468,24 @@ async function build(key) {
       copyrightInformation: `${P.name}, an original character of the Drupal Avatar module, licensed under the GPL.`,
     },
   });
-  console.log(`Wrote models/${P.file} (${(size / 1024).toFixed(0)} KB): ${K.meshes.length} meshes, ${HUMAN.length} humanoid bones, expressions ${EXPRESSIONS.length}`);
+  console.log(`Wrote ${path.join(MODELS_OUT.dir, P.file)} (${(size / 1024).toFixed(0)} KB): ${K.meshes.length} meshes, ${HUMAN.length} humanoid bones, expressions ${EXPRESSIONS.length}`);
 }
 
-const which = process.argv.slice(2);
-for (const key of (which.length ? which : Object.keys(CHARACTERS))) {
-  if (!CHARACTERS[key]) throw new Error(`No character ${key}: ${Object.keys(CHARACTERS).join(', ')}`);
-  await build(key);
+// node tools/build-character.mjs [name ...] | <definition.json> [--out <folder>]
+// A definition of another module (a site's own character) is a JSON file with the same keys as
+// the entries of CHARACTERS (colors as numbers or "#rrggbb"); --out says where its model goes.
+const args = process.argv.slice(2);
+const outAt = args.indexOf('--out');
+if (outAt >= 0) { MODELS_OUT.dir = path.resolve(args[outAt + 1]); args.splice(outAt, 2); }
+for (const arg of (args.length ? args : Object.keys(CHARACTERS))) {
+  if (arg.endsWith('.json')) {
+    const def = JSON.parse((await import('node:fs')).readFileSync(arg, 'utf8'));
+    for (const [k, v] of Object.entries(def.C || {})) if (typeof v === 'string' && v.startsWith('#')) def.C[k] = parseInt(v.slice(1), 16);
+    const key = path.basename(arg, '.json');
+    CHARACTERS[key] = def;
+    await build(key);
+    continue;
+  }
+  if (!CHARACTERS[arg]) throw new Error(`No character ${arg}: ${Object.keys(CHARACTERS).join(', ')}`);
+  await build(arg);
 }

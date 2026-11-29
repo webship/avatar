@@ -238,6 +238,10 @@ class AvatarBuilder {
       $base ??= base_path() . $this->extensionPathResolver->getPath('module', 'avatar');
       return $base . '/images/' . $picture . ($small ? '-face.png' : '.png');
     }
+    if ($module = $this->characterModule($picture)) {
+      [, $name] = explode(':', $picture, 2);
+      return base_path() . $this->extensionPathResolver->getPath('module', $module) . '/images/' . $name . ($small ? '-face.png' : '.png');
+    }
     if (str_contains($picture, '://') && !UrlHelper::isExternal($picture)) {
       return $this->fileUrlGenerator->generateString($picture);
     }
@@ -252,10 +256,30 @@ class AvatarBuilder {
     if (isset(AvatarInterface::CHARACTERS[$model])) {
       return $base . '/models/' . $model . '.vrm';
     }
+    if ($module = $this->characterModule($model)) {
+      [, $name] = explode(':', $model, 2);
+      return base_path() . $this->extensionPathResolver->getPath('module', $module) . '/models/' . $name . '.vrm';
+    }
     if (str_contains($model, '://') && !UrlHelper::isExternal($model)) {
       return $this->fileUrlGenerator->generateString($model);
     }
     return $model;
+  }
+
+  /**
+   * Returns the module of a character another module ships, or NULL.
+   *
+   * A model or picture of the form "<module>:<name>" is that module's
+   * models/<name>.vrm, images/<name>.png and images/<name>-face.png.
+   *
+   * @param string $value
+   *   The model or picture setting.
+   */
+  public function characterModule(string $value): ?string {
+    if (!preg_match('/^([a-z_][a-z0-9_]*):([a-z0-9_-]+)$/', $value, $match)) {
+      return NULL;
+    }
+    return $this->moduleHandler->moduleExists($match[1]) ? $match[1] : NULL;
   }
 
 }

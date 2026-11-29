@@ -190,6 +190,13 @@ remembers about them.
   shares in `tools/character-kit.mjs` (a skeleton on VRM humanoid bones,
   tubes, outlines, a face with the expressions, the VRM export). Add a
   character there, then its keyword to `AvatarInterface::CHARACTERS`.
+- Characters of other modules: a module can ship its own character, as
+  `models/<name>.vrm`, `images/<name>.png` and `images/<name>-face.png`, and
+  avatars name it `<module>:<name>` as their model and picture. Build one from
+  a definition (a JSON file with the keys of the entries of `CHARACTERS` in
+  `tools/build-character.mjs`: colors, hair `long`, `tufts` or `wild`, glasses,
+  a moustache, a full beard, a shirt or a bow tie, a graduation cap...):
+  `node tools/build-character.mjs path/to/name.json --out path/to/module/models`.
 - Their pictures, `images/<keyword>.png` (waving) and `images/<keyword>-face.png`
   (for small spots such as a chat header), are rendered from that model on the
   module's own 3D stage, with a transparent background.

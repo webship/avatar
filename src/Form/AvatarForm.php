@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\avatar\Form;
 
+use Drupal\avatar\AvatarBuilder;
 use Drupal\avatar\AvatarMindManager;
 use Drupal\avatar\Entity\Avatar;
 use Drupal\avatar\Entity\AvatarInterface;
@@ -24,11 +25,17 @@ class AvatarForm extends EntityForm {
   protected AvatarMindManager $mindManager;
 
   /**
+   * The avatar builder.
+   */
+  protected AvatarBuilder $builder;
+
+  /**
    * {@inheritdoc}
    */
   public static function create(ContainerInterface $container): static {
     $instance = parent::create($container);
     $instance->mindManager = $container->get('plugin.manager.avatar_mind');
+    $instance->builder = $container->get('avatar.builder');
     $instance->setEntityTypeManager($container->get('entity_type.manager'));
     return $instance;
   }
@@ -93,7 +100,7 @@ class AvatarForm extends EntityForm {
     $form['model'] = [
       '#type' => 'textfield',
       '#title' => $this->t('Model'),
-      '#description' => $this->t('One that comes with the module: @characters. Or the address of a VRM 1.0 file: <code>public://avatars/guide.vrm</code>, <code>/sites/default/files/guide.vrm</code> or an https address. Use a model whose license lets you show it.', ['@characters' => $this->characterList()]),
+      '#description' => $this->t('One that comes with the module: @characters. Or one another module ships, as <code>module:name</code>. Or the address of a VRM 1.0 file: <code>public://avatars/guide.vrm</code>, <code>/sites/default/files/guide.vrm</code> or an https address. Use a model whose license lets you show it.', ['@characters' => $this->characterList()]),
       '#default_value' => $avatar->getModel(),
       '#required' => TRUE,
       '#maxlength' => 512,
@@ -101,7 +108,7 @@ class AvatarForm extends EntityForm {
     $form['picture'] = [
       '#type' => 'textfield',
       '#title' => $this->t('Picture'),
-      '#description' => $this->t('The picture of one that comes with the module: @characters. Or the address of a square image: <code>public://avatars/guide.png</code>, <code>/sites/default/files/guide.png</code> or an https address. It shows beside the chat, and in place of the avatar where a browser cannot draw in 3D.', ['@characters' => $this->characterList()]),
+      '#description' => $this->t('The picture of one that comes with the module: @characters. Or of one another module ships, as <code>module:name</code>. Or the address of a square image: <code>public://avatars/guide.png</code>, <code>/sites/default/files/guide.png</code> or an https address. It shows beside the chat, and in place of the avatar where a browser cannot draw in 3D.', ['@characters' => $this->characterList()]),
       '#default_value' => $avatar->getPicture(),
       '#required' => TRUE,
       '#maxlength' => 512,
@@ -343,7 +350,7 @@ class AvatarForm extends EntityForm {
   public function validateForm(array &$form, FormStateInterface $form_state): void {
     parent::validateForm($form, $form_state);
     $model = trim((string) $form_state->getValue('model'));
-    if (!isset(AvatarInterface::CHARACTERS[$model])) {
+    if (!isset(AvatarInterface::CHARACTERS[$model]) && !$this->builder->characterModule($model)) {
       $path = parse_url($model, PHP_URL_PATH) ?: $model;
       if (!preg_match('/\.(vrm|glb)$/i', $path)) {
         $form_state->setErrorByName('model', $this->t('The model is one that comes with the module (@characters) or the address of a .vrm or .glb file.', ['@characters' => $this->characterList()]));
@@ -353,7 +360,7 @@ class AvatarForm extends EntityForm {
       }
     }
     $picture = trim((string) $form_state->getValue('picture'));
-    if (!isset(AvatarInterface::CHARACTERS[$picture])) {
+    if (!isset(AvatarInterface::CHARACTERS[$picture]) && !$this->builder->characterModule($picture)) {
       $path = parse_url($picture, PHP_URL_PATH) ?: $picture;
       if (!preg_match('/\.(png|jpe?g|gif|webp|svg)$/i', $path)) {
         $form_state->setErrorByName('picture', $this->t('The picture is one that comes with the module (@characters) or the address of a .png, .jpg, .gif, .webp or .svg file.', ['@characters' => $this->characterList()]));
