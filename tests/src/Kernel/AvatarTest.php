@@ -92,6 +92,26 @@ final class AvatarTest extends KernelTestBase {
     $this->assertSame(4, $abilities['cameras']);
     $this->assertArrayNotHasKey('flying', $abilities);
 
+    // Listening for its name and the Space bar are part of the microphone too,
+    // and the pause stays between 0.4 and 5 seconds.
+    $avatar->setAbilities([
+      'wake_word' => TRUE,
+      'space_to_talk' => TRUE,
+      'pause_ms' => 60000,
+      'wake_names' => ' Drop, Drupal drop ',
+    ]);
+    $abilities = $avatar->getAbilities();
+    $this->assertFalse($abilities['wake_word']);
+    $this->assertFalse($abilities['space_to_talk']);
+    $this->assertSame(5000, $abilities['pause_ms']);
+    $this->assertSame('Drop, Drupal drop', $abilities['wake_names']);
+    $avatar->setAbilities(['microphone' => TRUE, 'pause_ms' => 10]);
+    $abilities = $avatar->getAbilities();
+    $this->assertTrue($abilities['wake_word']);
+    $this->assertTrue($abilities['space_to_talk']);
+    $this->assertSame(400, $abilities['pause_ms']);
+    $avatar->setAbilities(['microphone' => FALSE, 'wake_word' => FALSE, 'pause_ms' => 1200]);
+
     \Drupal::service('plugin.manager.config_action')->applyAction(
       'entity_method:avatar.avatar:setAbilities',
       'avatar.avatar.druplicon',

@@ -2,7 +2,7 @@
  * @file
  * The Avatar module's own steps: what the generic steps cannot say.
  */
-const { Then } = require('@cucumber/cucumber');
+const { Given, When, Then } = require('@cucumber/cucumber');
 
 const seconds = (value, fallback) => (parseInt(value || String(fallback), 10)) * 1000;
 
@@ -33,4 +33,96 @@ Then(/^(\d+) cameras? should be on for the avatar "([^"]*)"(?: within (\d+) seco
     const feeds = document.querySelectorAll(`.avatar[data-avatar-id="${avatarId}"] .avatar__feed`);
     return feeds.length === n && [...feeds].every((feed) => feed.querySelector('video').videoWidth > 0);
   }, [id, parseInt(count, 10)], { timeout: seconds(wait, 10) });
+});
+
+// A test microphone: the browser's speech recognition is replaced, before the
+// page loads, by one that hears what a step says, so the ear can be tested
+// without a voice. window.__avatarHear(text) gives the listening recognition a
+// final result; window.__avatarBlockMicrophone makes the next one be refused.
+const TEST_MICROPHONE = () => {
+  const ears = [];
+  class TestRecognition {
+    constructor() {
+      this.continuous = false;
+      this.interimResults = false;
+      this.lang = 'en';
+      this.running = false;
+      ears.push(this);
+    }
+
+    start() {
+      if (window.__avatarBlockMicrophone) {
+        setTimeout(() => {
+          if (this.onerror) this.onerror({ error: 'not-allowed' });
+          if (this.onend) this.onend();
+        }, 10);
+        return;
+      }
+      this.running = true;
+      setTimeout(() => this.onstart && this.onstart(), 0);
+    }
+
+    stop() {
+      if (!this.running) return;
+      this.running = false;
+      setTimeout(() => this.onend && this.onend(), 10);
+    }
+
+    abort() {
+      this.running = false;
+    }
+  }
+  window.SpeechRecognition = TestRecognition;
+  window.webkitSpeechRecognition = TestRecognition;
+  window.__avatarHear = (text) => {
+    const ear = [...ears].reverse().find((one) => one.running);
+    if (!ear) return false;
+    const result = [{ transcript: text }];
+    result.isFinal = true;
+    ear.onresult({ resultIndex: 0, results: [result] });
+    return true;
+  };
+};
+
+Given(/^the browser hears with a test microphone$/, async function () {
+  await this.page.addInitScript(TEST_MICROPHONE);
+});
+
+Given(/^the browser blocks the test microphone$/, async function () {
+  await this.page.addInitScript(() => { window.__avatarBlockMicrophone = true; });
+});
+
+When(/^the test microphone hears "([^"]*)"$/, async function (text) {
+  await this.page.waitForFunction(() => window.__avatarHear && document.querySelector('.avatar[data-ear]:not([data-ear=""])'), null, { timeout: 10000 });
+  const heard = await this.page.evaluate((said) => window.__avatarHear(said), text);
+  if (!heard) {
+    throw new Error('The microphone is not listening.');
+  }
+});
+
+When(/^I hold the Space bar$/, async function () {
+  await this.page.evaluate(() => document.activeElement && document.activeElement.blur());
+  await this.page.keyboard.down('Space');
+});
+
+When(/^I let go of the Space bar$/, async function () {
+  await this.page.keyboard.up('Space');
+});
+
+Then(/^the avatar "([^"]*)" should be listening for its name$/, async function (id) {
+  await this.page.waitForFunction((avatar) => {
+    const root = document.querySelector(`.avatar[data-avatar-id="${avatar}"]`);
+    return root && root.dataset.ear === 'wake';
+  }, id, { timeout: 10000 });
+});
+
+Then(/^the avatar "([^"]*)" should not say "([^"]*)" within (\d+) seconds?$/, async function (id, text, wait) {
+  await this.page.waitForTimeout(parseInt(wait, 10) * 1000);
+  const said = await this.page.evaluate((avatar) => {
+    const root = document.querySelector(`.avatar[data-avatar-id="${avatar}"]`);
+    return root ? root.querySelector('.avatar__log').textContent : '';
+  }, id);
+  if (said.includes(text)) {
+    throw new Error(`The avatar said "${text}".`);
+  }
 });

@@ -60,6 +60,18 @@ avatar.avatar.*:
         hands_free:
           type: boolean
           label: 'Offers keep listening'
+        wake_word:
+          type: boolean
+          label: 'Offers listen for its name'
+        wake_names:
+          type: label
+          label: 'Other names it answers to'
+        pause_ms:
+          type: integer
+          label: 'The pause that ends a phrase, in milliseconds'
+        space_to_talk:
+          type: boolean
+          label: 'Hold Space to talk'
         cameras:
           type: integer
           label: 'Cameras at once'

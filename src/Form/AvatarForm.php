@@ -169,6 +169,39 @@ class AvatarForm extends EntityForm {
       '#default_value' => $abilities['hands_free'],
       '#states' => ['enabled' => [':input[name="abilities[microphone]"]' => ['checked' => TRUE]]],
     ];
+    $form['abilities']['wake_word'] = [
+      '#type' => 'checkbox',
+      '#title' => $this->t('Offers listen for its name'),
+      '#description' => $this->t('The microphone stays on, and only what is said with its name goes to it, such as "@name, what is a planet?". Its name alone makes it listen to the next phrase. Good in a room with people. Needs the microphone.', ['@name' => $avatar->label() ?: $this->t('Cora')]),
+      '#default_value' => $abilities['wake_word'],
+      '#states' => ['enabled' => [':input[name="abilities[microphone]"]' => ['checked' => TRUE]]],
+    ];
+    $form['abilities']['wake_names'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('Other names it answers to'),
+      '#description' => $this->t('Separated by commas, besides its name: a nickname, or its name as the browser may hear it.'),
+      '#default_value' => $abilities['wake_names'],
+      '#maxlength' => 255,
+      '#states' => ['visible' => [':input[name="abilities[wake_word]"]' => ['checked' => TRUE]]],
+    ];
+    $form['abilities']['pause_ms'] = [
+      '#type' => 'number',
+      '#title' => $this->t('The pause that ends a phrase'),
+      '#field_suffix' => $this->t('milliseconds'),
+      '#description' => $this->t('In keep listening and listen for its name: how long a person may stop, to think, before what they said goes. 1200 is about a second.'),
+      '#min' => 400,
+      '#max' => 5000,
+      '#step' => 100,
+      '#default_value' => $abilities['pause_ms'],
+      '#states' => ['enabled' => [':input[name="abilities[microphone]"]' => ['checked' => TRUE]]],
+    ];
+    $form['abilities']['space_to_talk'] = [
+      '#type' => 'checkbox',
+      '#title' => $this->t('Hold Space to talk'),
+      '#description' => $this->t('Holding the Space bar anywhere on the page, outside a text field, works like holding "Hold to talk".'),
+      '#default_value' => $abilities['space_to_talk'],
+      '#states' => ['enabled' => [':input[name="abilities[microphone]"]' => ['checked' => TRUE]]],
+    ];
     $form['abilities']['cameras'] = [
       '#type' => 'number',
       '#title' => $this->t('Cameras at once'),
@@ -373,6 +406,10 @@ class AvatarForm extends EntityForm {
       'speaking' => (bool) $abilities['speaking'],
       'microphone' => (bool) $abilities['microphone'],
       'hands_free' => (bool) $abilities['microphone'] && (bool) $abilities['hands_free'],
+      'wake_word' => (bool) $abilities['microphone'] && (bool) $abilities['wake_word'],
+      'wake_names' => trim((string) $abilities['wake_names']),
+      'pause_ms' => max(400, min(5000, (int) $abilities['pause_ms'])),
+      'space_to_talk' => (bool) $abilities['microphone'] && (bool) $abilities['space_to_talk'],
       'cameras' => max(0, min(AvatarInterface::MAX_CAMERAS, (int) $abilities['cameras'])),
       'camera_send' => $abilities['camera_send'] === 'each_message' ? 'each_message' : 'on_request',
       'moves' => (bool) $abilities['moves'],

@@ -9,7 +9,8 @@
  * - label: The avatar's name.
  * - height: The stage height in pixels.
  * - full: TRUE on the avatar's own page.
- * - abilities: What it may do: speaking, microphone, hands_free, cameras.
+ * - abilities: What it may do: speaking, microphone, hands_free, wake_word,
+ *   space_to_talk, cameras.
  * - fallback_image: A picture shown when the browser cannot draw in 3D.
  * - element_id: A unique ID for the wrapper.
  *
@@ -38,9 +39,12 @@
     <label class="visually-hidden" for="{{ element_id }}-message">{{ 'Message to @name'|t({'@name': label}) }}</label>
     <input id="{{ element_id }}-message" class="avatar__input form-text" type="text" name="message" maxlength="2000" autocomplete="off" placeholder="{{ 'Say something to @name'|t({'@name': label}) }}">
     {% if abilities.microphone %}
-      <button type="button" class="avatar__mic button" aria-pressed="false" title="{{ 'Hold to talk, or press Space while the button has focus'|t }}">{{ 'Hold to talk'|t }}</button>
+      <button type="button" class="avatar__mic button" aria-pressed="false" title="{{ abilities.space_to_talk ? 'Hold to talk, or hold the Space bar'|t : 'Hold to talk, or press Space while the button has focus'|t }}">{{ 'Hold to talk'|t }}</button>
       {% if abilities.hands_free %}
         <button type="button" class="avatar__listen button" aria-pressed="false">{{ 'Keep listening'|t }}</button>
+      {% endif %}
+      {% if abilities.wake_word %}
+        <button type="button" class="avatar__wake button" aria-pressed="false">{{ 'Listen for “@name”'|t({'@name': label}) }}</button>
       {% endif %}
     {% endif %}
     {% if abilities.cameras %}

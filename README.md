@@ -30,8 +30,13 @@ Drupal AI mind, ears and voice, and eyes that can see a camera picture.
   that cannot draw in 3D gets a picture, and everything else works the same.
 - **A voice**: answers are spoken with a browser voice you choose, with a
   Mute button.
-- **Ears**: *Hold to talk*, and *Keep listening* that sends each phrase when
-  the person pauses.
+- **Ears**: *Hold to talk* (or hold the Space bar anywhere on the page),
+  *Keep listening* that sends each phrase when the person pauses, and *Listen
+  for its name*: the microphone stays on and only what is said with the
+  avatar's name (or other names you give it) goes to it, so it can sit in a
+  room with people. Its name alone makes it listen to the next phrase. Set
+  how long a pause ends a phrase. While it speaks or thinks, it hears nothing.
+  Other modules can use the ear: the `avatar/ear` library, `Drupal.AvatarEar`.
 - **Eyes**: one camera, or several at once (up to four), for example a face
   and a sheet of homework. A camera picture goes with a message only when the
   person presses *Look*, or with each message while a camera is on, as the

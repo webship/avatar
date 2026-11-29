@@ -1,4 +1,7 @@
 /**
+ * @param Drupal
+ * @param drupalSettings
+ * @param once
  * @file
  * Talking with an avatar: the conversation, its voice, the microphone and the
  * cameras.
@@ -64,9 +67,7 @@
       this.speaking = false;
       this.stage = null;
       this.cameras = new Map();
-      this.recognition = null;
-      this.listening = false;
-      this.holding = false;
+      this.ear = null;
 
       this.log = root.querySelector('.avatar__log');
       this.form = root.querySelector('.avatar__form');
@@ -368,154 +369,168 @@
       }
     }
 
-    // The microphone.
+    // The microphone, heard by Drupal.AvatarEar.
     setUpMicrophone() {
       this.micButton = this.root.querySelector('.avatar__mic');
       this.listenButton = this.root.querySelector('.avatar__listen');
-      if (!this.micButton) {
+      this.wakeButton = this.root.querySelector('.avatar__wake');
+      const buttons = [
+        this.micButton,
+        this.listenButton,
+        this.wakeButton,
+      ].filter(Boolean);
+      if (!buttons.length) {
         return;
       }
-      const Recognition =
-        window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!Recognition) {
-        [this.micButton, this.listenButton]
-          .filter(Boolean)
-          .forEach((button) => {
-            button.disabled = true;
-            button.title = Drupal.t('This browser cannot recognize speech.');
-          });
+      if (!Drupal.AvatarEar || !Drupal.AvatarEar.supported) {
+        buttons.forEach((button) => {
+          button.disabled = true;
+          button.title = Drupal.t('This browser cannot recognize speech.');
+        });
         return;
       }
-      this.Recognition = Recognition;
-      const mic = this.micButton;
-      mic.addEventListener('pointerdown', (event) => {
-        event.preventDefault();
-        if (mic.setPointerCapture) {
-          mic.setPointerCapture(event.pointerId);
-        }
-        this.holding = true;
-        this.startListening(false);
-      });
-      const release = () => {
-        if (this.holding) {
-          this.holding = false;
-          this.stopListening();
-        }
-      };
-      mic.addEventListener('pointerup', release);
-      mic.addEventListener('pointercancel', release);
-      mic.addEventListener('keydown', (event) => {
-        if ((event.key === ' ' || event.key === 'Enter') && !event.repeat) {
-          event.preventDefault();
-          this.holding = true;
-          this.startListening(false);
-        }
-      });
-      mic.addEventListener('keyup', (event) => {
-        if (event.key === ' ' || event.key === 'Enter') {
-          event.preventDefault();
-          release();
-        }
-      });
-      if (this.listenButton) {
-        this.listenButton.addEventListener('click', () => {
-          this.listening = !this.listening;
-          this.listenButton.setAttribute(
-            'aria-pressed',
-            String(this.listening),
+      const names = [this.settings.label]
+        .concat(String(this.abilities.wake_names || '').split(','))
+        .map((name) => name.trim())
+        .filter(Boolean);
+      this.ear = new Drupal.AvatarEar({
+        lang:
+          (this.settings.voice && this.settings.voice.langcode) ||
+          document.documentElement.lang ||
+          'en',
+        names,
+        pauseMs: this.abilities.pause_ms,
+        busy: () => this.speaking || this.busy,
+        onInterim: (text, mode) => {
+          if (mode === 'hold' || mode === 'releasing') {
+            this.input.value = text;
+          }
+        },
+        onPhrase: (text, mode) => {
+          if (mode === 'hold') {
+            this.input.value = '';
+          }
+          this.send(text);
+        },
+        onCalled: () => {
+          this.setState(Drupal.t('Yes? I am listening.'));
+          if (this.stage) {
+            this.stage.gesture('nod');
+          }
+        },
+        onState: (mode) => this.micOn(mode),
+        onBlocked: () => {
+          this.micOn('');
+          this.add(
+            'error',
+            Drupal.t(
+              'The microphone is blocked. Allow it for this site in the address bar of the browser, then press the button again.',
+            ),
           );
-          if (this.listening) {
-            this.startListening(true);
-          } else {
-            this.stopListening();
+        },
+      });
+
+      const mic = this.micButton;
+      if (mic) {
+        mic.addEventListener('pointerdown', (event) => {
+          event.preventDefault();
+          if (mic.setPointerCapture) {
+            mic.setPointerCapture(event.pointerId);
+          }
+          this.stopSpeaking();
+          this.ear.hold();
+        });
+        const release = () => this.ear.release();
+        mic.addEventListener('pointerup', release);
+        mic.addEventListener('pointercancel', release);
+        mic.addEventListener('keydown', (event) => {
+          if ((event.key === ' ' || event.key === 'Enter') && !event.repeat) {
+            event.preventDefault();
+            this.stopSpeaking();
+            this.ear.hold();
+          }
+        });
+        mic.addEventListener('keyup', (event) => {
+          if (event.key === ' ' || event.key === 'Enter') {
+            event.preventDefault();
+            release();
+          }
+        });
+      }
+      if (this.listenButton) {
+        this.listenButton.addEventListener('click', () =>
+          this.ear.keep(this.ear.mode !== 'keep'),
+        );
+      }
+      if (this.wakeButton) {
+        this.wakeButton.addEventListener('click', () =>
+          this.ear.wake(this.ear.mode !== 'wake'),
+        );
+      }
+      // Hold Space anywhere on the page to talk, when no field is being typed
+      // in. The first avatar of the page answers it.
+      if (mic && this.abilities.space_to_talk) {
+        const typing = (target) =>
+          target &&
+          (target.isContentEditable ||
+            /^(input|textarea|select|button)$/i.test(target.tagName));
+        const first = () =>
+          document.querySelector('.avatar[data-avatar-id] .avatar__mic') ===
+          mic;
+        document.addEventListener('keydown', (event) => {
+          if (
+            event.code === 'Space' &&
+            !event.repeat &&
+            !typing(event.target) &&
+            first()
+          ) {
+            event.preventDefault();
+            this.stopSpeaking();
+            this.ear.hold();
+          }
+        });
+        document.addEventListener('keyup', (event) => {
+          if (event.code === 'Space' && !typing(event.target) && first()) {
+            event.preventDefault();
+            this.ear.release();
           }
         });
       }
     }
 
-    startListening(continuous) {
-      if (this.recognition) {
-        return;
-      }
-      this.stopSpeaking();
-      const recognition = new this.Recognition();
-      recognition.lang =
-        (this.settings.voice && this.settings.voice.langcode) ||
-        document.documentElement.lang ||
-        'en';
-      recognition.interimResults = true;
-      recognition.continuous = continuous;
-      let heard = '';
-      recognition.onresult = (event) => {
-        let interim = '';
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          const result = event.results[i];
-          if (result.isFinal) {
-            const said = result[0].transcript.trim();
-            if (continuous) {
-              // Its own voice is not the person's turn.
-              if (said && !this.speaking && !this.busy) {
-                this.send(said);
-              }
-            } else {
-              heard = `${heard} ${said}`.trim();
-            }
-          } else {
-            interim += result[0].transcript;
-          }
-        }
-        if (!continuous) {
-          this.input.value = `${heard} ${interim}`.trim();
-        }
-      };
-      recognition.onerror = (event) => {
-        if (
-          event.error === 'not-allowed' ||
-          event.error === 'service-not-allowed'
-        ) {
-          this.listening = false;
-          if (this.listenButton) {
-            this.listenButton.setAttribute('aria-pressed', 'false');
-          }
-          this.add('error', Drupal.t('The microphone was not allowed.'));
-        }
-      };
-      recognition.onend = () => {
-        this.recognition = null;
-        this.micOn(false);
-        if (!continuous && heard) {
-          this.send(heard);
-        } else if (continuous && this.listening) {
-          this.startListening(true);
-        }
-      };
-      this.recognition = recognition;
-      this.micOn(true);
-      try {
-        recognition.start();
-      } catch (error) {
-        this.recognition = null;
-        this.micOn(false);
-      }
-    }
-
-    stopListening() {
-      if (this.recognition) {
-        this.recognition.stop();
-      }
-    }
-
-    micOn(on) {
+    /**
+     * Shows which way the microphone is on.
+     *
+     * @param {string} mode
+     *   hold, releasing, keep, wake, or '' when it is off.
+     */
+    micOn(mode) {
+      const on = Boolean(mode);
       this.root.classList.toggle('avatar--listening', on);
+      this.root.dataset.ear = mode || '';
       if (this.micButton) {
         this.micButton.setAttribute(
           'aria-pressed',
-          String(on && !this.listening),
+          String(mode === 'hold' || mode === 'releasing'),
         );
       }
-      this.setState(on ? Drupal.t('Listening…') : '');
-      if (on && this.stage) {
-        this.stage.listening(true);
+      if (this.listenButton) {
+        this.listenButton.setAttribute('aria-pressed', String(mode === 'keep'));
+      }
+      if (this.wakeButton) {
+        this.wakeButton.setAttribute('aria-pressed', String(mode === 'wake'));
+      }
+      const states = {
+        hold: Drupal.t('Listening…'),
+        releasing: Drupal.t('Listening…'),
+        keep: Drupal.t('Listening…'),
+        wake: Drupal.t('Listening for “@name”…', {
+          '@name': this.settings.label,
+        }),
+      };
+      this.setState(states[mode] || '');
+      if (this.stage) {
+        this.stage.listening(on);
       }
     }
 
@@ -766,12 +781,8 @@
      */
     pause() {
       this.stopCameras();
-      this.listening = false;
-      if (this.listenButton) {
-        this.listenButton.setAttribute('aria-pressed', 'false');
-      }
-      if (this.recognition) {
-        this.recognition.abort();
+      if (this.ear) {
+        this.ear.stop();
       }
       this.stopSpeaking();
     }

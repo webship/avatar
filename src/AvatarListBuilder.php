@@ -53,7 +53,7 @@ class AvatarListBuilder extends ConfigEntityListBuilder {
       $labels[] = $this->t('speaks');
     }
     if ($abilities['microphone']) {
-      $labels[] = $abilities['hands_free'] ? $this->t('listens, hands free') : $this->t('listens');
+      $labels[] = $abilities['wake_word'] ? $this->t('listens for its name') : ($abilities['hands_free'] ? $this->t('listens, hands free') : $this->t('listens'));
     }
     if ($abilities['cameras']) {
       $labels[] = $this->formatPlural($abilities['cameras'], 'one camera', '@count cameras');

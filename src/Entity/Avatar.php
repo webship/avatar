@@ -192,9 +192,13 @@ class Avatar extends ConfigEntityBase implements AvatarInterface {
     if (!in_array($abilities['camera_send'], ['on_request', 'each_message'], TRUE)) {
       $abilities['camera_send'] = 'on_request';
     }
-    // Keep listening is part of the microphone.
+    $abilities['pause_ms'] = max(400, min(5000, (int) $abilities['pause_ms']));
+    $abilities['wake_names'] = trim((string) $abilities['wake_names']);
+    // Keep listening and listening for its name are part of the microphone.
     if (empty($abilities['microphone'])) {
       $abilities['hands_free'] = FALSE;
+      $abilities['wake_word'] = FALSE;
+      $abilities['space_to_talk'] = FALSE;
     }
     return $abilities;
   }

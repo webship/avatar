@@ -17,6 +17,10 @@ config:
       setAbilities:
         microphone: true
         hands_free: true
+        wake_word: true
+        wake_names: 'Drupal drop'
+        pause_ms: 800
+        space_to_talk: true
         cameras: 2
         camera_send: on_request
     user.role.avatar_talker:
