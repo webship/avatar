@@ -60,6 +60,7 @@ use Drupal\Core\StringTranslation\TranslatableMarkup;
     'persona',
     'greeting',
     'model',
+    'picture',
     'voice',
     'abilities',
     'people',
@@ -99,6 +100,11 @@ class Avatar extends ConfigEntityBase implements AvatarInterface {
    * The model: "druplicon", or the URL or path of a VRM file.
    */
   protected string $model = 'druplicon';
+
+  /**
+   * The picture: "druplicon", or the URL or path of an image.
+   */
+  protected string $picture = 'druplicon';
 
   /**
    * The voice settings.
@@ -157,6 +163,13 @@ class Avatar extends ConfigEntityBase implements AvatarInterface {
    */
   public function getModel(): string {
     return $this->model !== '' ? $this->model : 'druplicon';
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getPicture(): string {
+    return $this->picture !== '' ? $this->picture : 'druplicon';
   }
 
   /**

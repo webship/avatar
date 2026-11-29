@@ -28,6 +28,9 @@ avatar.avatar.*:
     model:
       type: string
       label: 'Model'
+    picture:
+      type: string
+      label: 'Picture'
     voice:
       type: mapping
       label: 'Voice'

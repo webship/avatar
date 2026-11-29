@@ -82,6 +82,11 @@ interface AvatarInterface extends ConfigEntityInterface {
   public function getModel(): string;
 
   /**
+   * Returns the picture: "druplicon", or the URL or path of an image.
+   */
+  public function getPicture(): string;
+
+  /**
    * Returns the voice settings, defaults included.
    */
   public function getVoice(): array;

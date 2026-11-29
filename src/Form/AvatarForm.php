@@ -92,6 +92,14 @@ class AvatarForm extends EntityForm {
       '#required' => TRUE,
       '#maxlength' => 512,
     ];
+    $form['picture'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('Picture'),
+      '#description' => $this->t('<code>druplicon</code> for the picture of the Druplicon that comes with the module, or the address of a square image: <code>public://avatars/guide.png</code>, <code>/sites/default/files/guide.png</code> or an https address. It shows beside the chat, and in place of the avatar where a browser cannot draw in 3D.'),
+      '#default_value' => $avatar->getPicture(),
+      '#required' => TRUE,
+      '#maxlength' => 512,
+    ];
 
     $form['voice'] = [
       '#type' => 'details',
@@ -305,6 +313,16 @@ class AvatarForm extends EntityForm {
         $form_state->setErrorByName('model', $this->t('A model on another site needs an https address.'));
       }
     }
+    $picture = trim((string) $form_state->getValue('picture'));
+    if ($picture !== 'druplicon') {
+      $path = parse_url($picture, PHP_URL_PATH) ?: $picture;
+      if (!preg_match('/\.(png|jpe?g|gif|webp|svg)$/i', $path)) {
+        $form_state->setErrorByName('picture', $this->t('The picture is <code>druplicon</code> or the address of a .png, .jpg, .gif, .webp or .svg file.'));
+      }
+      elseif (UrlHelper::isExternal($picture) && !str_starts_with($picture, 'https://')) {
+        $form_state->setErrorByName('picture', $this->t('A picture on another site needs an https address.'));
+      }
+    }
     $mind_id = (string) $form_state->getValue('mind');
     if ($this->mindManager->hasDefinition($mind_id) && isset($form['mind_settings'])) {
       $mind = $this->mindManager->createInstance($mind_id, []);
@@ -343,6 +361,7 @@ class AvatarForm extends EntityForm {
     $entity->set('persona', trim((string) $values['persona']));
     $entity->set('greeting', trim((string) $values['greeting']));
     $entity->set('model', trim((string) $values['model']));
+    $entity->set('picture', trim((string) $values['picture']));
     $entity->set('voice', [
       'langcode' => trim((string) $values['voice']['langcode']) ?: 'en',
       'name' => trim((string) $values['voice']['name']),

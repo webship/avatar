@@ -102,6 +102,31 @@ final class AvatarTest extends KernelTestBase {
   }
 
   /**
+   * The Druplicon has its picture, and an avatar can have its own.
+   */
+  public function testPicture(): void {
+    $builder = \Drupal::service('avatar.builder');
+    $avatar = Avatar::load('druplicon');
+    $this->assertSame('druplicon', $avatar->getPicture());
+    $module = \Drupal::service('extension.list.module')->getPath('avatar');
+    $this->assertStringEndsWith($module . '/images/druplicon.png', $builder->pictureUrl($avatar));
+    $this->assertStringEndsWith($module . '/images/druplicon-face.png', $builder->pictureUrl($avatar, NULL, TRUE));
+    $this->assertFileExists($module . '/images/druplicon.png');
+    $this->assertFileExists($module . '/images/druplicon-face.png');
+
+    // A file of the site, or an image on another site; small or not, the same.
+    $avatar->set('picture', 'public://avatars/guide.png');
+    $this->assertStringEndsWith('/files/avatars/guide.png', $builder->pictureUrl($avatar));
+    $this->assertSame($builder->pictureUrl($avatar), $builder->pictureUrl($avatar, NULL, TRUE));
+    $avatar->set('picture', 'https://example.com/guide.webp');
+    $this->assertSame('https://example.com/guide.webp', $builder->pictureUrl($avatar, NULL, TRUE));
+
+    // An empty picture is the Druplicon again.
+    $avatar->set('picture', '');
+    $this->assertSame('druplicon', $avatar->getPicture());
+  }
+
+  /**
    * The scripted mind greets, answers by keyword and says what it cannot do.
    */
   public function testScriptedMind(): void {

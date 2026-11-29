@@ -1,5 +1,7 @@
 # Avatar
 
+![The Druplicon avatar waving hello](images/druplicon.png)
+
 Talking avatars that site builders manage: a 3D character with a voice, ears
 and eyes, that remembers the people it knows. Place one with the **Avatar**
 block, or open its own page at `/avatar/{id}`.
@@ -13,7 +15,7 @@ Drupal AI mind, ears and voice, and eyes that can see a camera picture.
 ## Features
 
 - **Avatars as configuration**: name, persona, greeting, model (the Druplicon
-  or any VRM 1.0 file), voice, abilities and mind, at
+  or any VRM 1.0 file), picture, voice, abilities and mind, at
   *Administration » Structure » Avatars*. Recipes can change them with the
   `setAbilities`, `setPeopleSettings`, `setVoice` and `setMind` config actions.
 - **A 3D stage**: three.js and three-vrm, idle breathing, blinking, a mouth
@@ -139,6 +141,9 @@ remembers about them.
   CI runs them on a fresh Drupal CMS.
 - The Druplicon: `npm install && npm run build:druplicon` writes
   `models/druplicon.vrm`.
+- Its pictures, `images/druplicon.png` (waving) and `images/druplicon-face.png`
+  (for small spots such as a chat header), are rendered from that model on the
+  module's own 3D stage, with a transparent background.
 
 ## Credits
 

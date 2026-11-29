@@ -85,7 +85,7 @@ class AvatarBuilder {
       '#height' => max(200, min(1200, (int) ($options['height'] ?? 420))),
       '#full' => !empty($options['full']),
       '#abilities' => $abilities,
-      '#fallback_image' => $base . '/images/druplicon.svg',
+      '#fallback_image' => $this->pictureUrl($avatar, $base),
       '#element_id' => $element_id,
       '#attributes' => [
         'id' => $element_id,
@@ -102,6 +102,8 @@ class AvatarBuilder {
                 'label' => $avatar->label(),
                 'greeting' => $avatar->getGreeting(),
                 'model' => $this->modelUrl($avatar, $base),
+                'picture' => $this->pictureUrl($avatar, $base),
+                'icon' => $this->pictureUrl($avatar, $base, TRUE),
                 'voice' => $avatar->getVoice(),
                 'abilities' => $abilities,
                 'talkUrl' => $talk_url->getGeneratedUrl(),
@@ -174,6 +176,32 @@ class AvatarBuilder {
       ],
       'avatar_import_map',
     ];
+  }
+
+  /**
+   * Returns the address of the avatar's picture.
+   *
+   * @param \Drupal\avatar\Entity\AvatarInterface $avatar
+   *   The avatar.
+   * @param string|null $base
+   *   The module's base path, when the caller has it.
+   * @param bool $small
+   *   TRUE for a small spot (a button, a chat header): the Druplicon's face
+   *   instead of all of it. Other pictures are the same either way.
+   *
+   * @return string
+   *   The address.
+   */
+  public function pictureUrl(AvatarInterface $avatar, ?string $base = NULL, bool $small = FALSE): string {
+    $picture = $avatar->getPicture();
+    if ($picture === 'druplicon') {
+      $base ??= base_path() . $this->extensionPathResolver->getPath('module', 'avatar');
+      return $base . ($small ? '/images/druplicon-face.png' : '/images/druplicon.png');
+    }
+    if (str_contains($picture, '://') && !UrlHelper::isExternal($picture)) {
+      return $this->fileUrlGenerator->generateString($picture);
+    }
+    return $picture;
   }
 
   /**
