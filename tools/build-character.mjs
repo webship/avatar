@@ -37,13 +37,20 @@ const CHARACTERS = {
     name: 'Professor Sage',
     file: 'sage.vrm',
     C: {
-      skin: 0xf0c7a6, skinDeep: 0xd9a585, blush: 0xeeaaa0,
-      hair: 0xf2f3f5, hairDeep: 0xd5d8de, clip: 0,
-      top: 0x8b6b4a, collar: 0xffffff, skirt: 0, legs: 0x5b6068, shoes: 0x4a3222,
-      iris: 0x6b4423, pupil: 0x1f130a, sclera: 0xffffff, brow: 0xe8e9ec,
-      lips: 0xbf7a68, mouth: 0x4a1d1f, outline: 0x2a2320, bowTie: 0xc0262d, glasses: 0x3a2c25, lapel: 0x6b5038,
+      skin: 0xf3cbab, skinDeep: 0xdcaa8a, blush: 0xf2a9a2,
+      hair: 0xf4f5f7, hairDeep: 0xd9dce2, clip: 0,
+      // A deep academic blue jacket with gold buttons, gold round glasses, a
+      // red bow tie, and a big black graduation cap with a gold tassel.
+      top: 0x2c4478, collar: 0xffffff, skirt: 0, legs: 0x3c4352, shoes: 0x3b271a,
+      iris: 0x6a4524, pupil: 0x1f130a, sclera: 0xffffff, brow: 0xeceef1,
+      lips: 0xc77b6a, mouth: 0x4a1d1f, outline: 0x22252e, bowTie: 0xc0262d, glasses: 0xc99a2e, lapel: 0x22375f,
+      cap: 0x1d2029, tassel: 0xe3b23c, button: 0xe3b23c,
     },
-    hair: 'tufts', glasses: true, beard: true, skirt: false, bowTie: true, blush: false,
+    // After common design guidance for a friendly wise mentor: round soft
+    // shapes, big eyes with bright highlights, a warm resting smile, and one
+    // big sign of what he is, the cap, readable even as a silhouette.
+    hair: 'tufts', glasses: true, beard: true, skirt: false, bowTie: true, blush: true,
+    cap: true, eyeScale: 1.14, smile: 1.4,
   },
 };
 
@@ -108,6 +115,15 @@ async function build(key) {
     bone('hairBack2', B.hairBack1, 0, 0.66, -0.16);
     springs.push({ name: 'Hair', joints: ['hairBack0', 'hairBack1', 'hairBack2'], stiffness: 1.2, gravityPower: 0.4, dragForce: 0.45, hitRadius: 0.03 });
   }
+  // The cap sits on a bone of its own, so the stage can lift it off; its tassel hangs on springs.
+  const CAP = { y: HC.y + HR.y * 0.8, board: 0.46, thick: 0.016 };
+  if (P.cap) {
+    bone('hat', B.head, 0, CAP.y, 0);
+    const corner = CAP.board / Math.SQRT2 * 0.98;
+    bone('tassel0', B.hat, corner, CAP.y + 0.074, -0.01);
+    bone('tassel1', B.tassel0, corner + 0.012, CAP.y + 0.02, -0.01);
+    springs.push({ name: 'Tassel', joints: ['tassel0', 'tassel1'], stiffness: 0.9, gravityPower: 0.8, dragForce: 0.5, hitRadius: 0.01 });
+  }
 
   // ---- The head -------------------------------------------------------------------------------
   const head = new THREE.SphereGeometry(1, 56, 40);
@@ -131,7 +147,8 @@ async function build(key) {
   // Eyes: big cartoon eyes, a white, an iris, a pupil and a glint. Blinks close them onto the lower
   // lid; the happy eye is a closed smile, an upturned arc.
   const EY = HC.y - 0.022; const EX = 0.06;
-  const EYE = { w: 0.033, h: 0.043 };
+  const EYE = { w: 0.033 * (P.eyeScale || 1), h: 0.043 * (P.eyeScale || 1) };
+  const ES = P.eyeScale || 1;
   for (const s of [1, -1]) {
     const white = ({ h = 1, dy = 0, arch = 0, w = 1, tilt = 0 } = {}) => (u, v) =>
       onHead(s * (EX + u * EYE.w * w), EY + dy + v * EYE.h * h + arch * (1 - u * u) * 0.012 + tilt * s * u * 0.01, 0.003);
@@ -159,19 +176,19 @@ async function build(key) {
         lookUp: at({ gy: 0.01 }), lookDown: at({ gy: -0.01 }),
       }, 3);
     };
-    ring([0.024, 0.03], 0.0045, C.iris);
-    ring([0.012, 0.015], 0.0055, C.pupil);
-    ring([0.0065, 0.0065], 0.0065, 0xffffff, { ox: -0.008, oy: 0.012 });
+    ring([0.024 * ES, 0.03 * ES], 0.0045, C.iris);
+    ring([0.012 * ES, 0.015 * ES], 0.0055, C.pupil);
+    ring([0.0065 * ES * ES, 0.0065 * ES * ES], 0.0065, 0xffffff, { ox: -0.008 * ES, oy: 0.012 * ES });
     // Eyebrows: a soft arc above each eye.
     const BY = EY + EYE.h + 0.022;
     const brow = ({ dy = 0, tilt = 0, thick = 1 } = {}) => (u, v) =>
-      onHead(s * (EX + u * 0.032), BY + dy + (1 - u * u) * 0.008 + tilt * u * 0.012 + v * (P.beard ? 0.009 : 0.0045) * thick, 0.005);
+      onHead(s * (EX + u * 0.032), BY + dy + (1 - u * u) * 0.01 + tilt * u * 0.012 + v * (P.beard ? 0.0075 : 0.0045) * thick, 0.005);
     disk(C.brow, 24, brow(), {
       surprised: brow({ dy: 0.012 }), sad: brow({ tilt: -1, dy: 0.002 }), angry: brow({ tilt: 1.2, dy: -0.006 }),
       happy: brow({ dy: 0.004 }),
     });
     if (P.blush) {
-      const cheek = (u, v) => onHead(s * (0.098 + u * 0.022), HC.y - 0.072 + v * 0.012, 0.0025);
+      const cheek = (u, v) => onHead(s * (0.098 + u * 0.022), HC.y - 0.072 + v * 0.012 * (P.beard ? 0.7 : 1), 0.0025);
       disk(C.blush, 20, cheek, {});
     }
   }
@@ -181,7 +198,7 @@ async function build(key) {
   const MY = HC.y - (P.beard ? 0.112 : 0.104);
   const smile = (w, h, curve, top = 0.3) => (u, v) => onHead(u * w, MY - curve * (1 - u * u) * 0.012 + (v < 0 ? v * h : v * h * top), 0.0045);
   const MOUTH = {
-    base: smile(0.03, 0.005, 0.55, 0.8),
+    base: smile(0.03, 0.005, 0.55 * (P.smile || 1), 0.8),
     aa: smile(0.026, 0.03, 0.3, 0.4), ih: smile(0.03, 0.016, 0.4, 0.35), ou: smile(0.014, 0.02, 0.1, 0.7),
     ee: smile(0.032, 0.013, 0.45, 0.3), oh: smile(0.018, 0.026, 0.15, 0.6),
     happy: smile(0.036, 0.012, 0.9, 0.75), surprised: smile(0.014, 0.024, 0, 0.8),
@@ -274,6 +291,36 @@ async function build(key) {
     add('Glasses', gg, mat(C.glasses, 'Glasses', 0.1), headW);
   }
 
+  if (P.cap) {
+    // A big graduation cap: a skull cap over the crown, a wide square board on top, a button in the
+    // middle, and a gold tassel on a cord that runs to a corner and hangs over the side.
+    const hatW = rigid('hat');
+    const capMat = mat(C.cap, 'Cap', 0.06);
+    const skull = new THREE.CylinderGeometry(HR.x * 0.98, HR.x * 1.06, 0.085, 48, 1, true);
+    skull.translate(0, CAP.y + 0.012, -0.004);
+    const crown = new THREE.SphereGeometry(1, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2);
+    crown.scale(HR.x * 0.98, 0.03, HR.z * 0.98); crown.translate(0, CAP.y + 0.054, -0.004);
+    const board = new THREE.BoxGeometry(CAP.board, CAP.thick, CAP.board);
+    board.rotateY(Math.PI / 4); board.rotateX(-0.06);
+    board.translate(0, CAP.y + 0.064, -0.01);
+    const capGeo = mergeGeometries([skull, crown, board].map((g) => { if (g.attributes.uv) g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; }));
+    capGeo.computeVertexNormals();
+    add('Cap', capGeo, capMat, hatW);
+    // The button and the tassel, gold.
+    const gold = mat(C.tassel, 'Tassel', 0.35);
+    const button = new THREE.SphereGeometry(0.014, 16, 10); button.scale(1, 0.55, 1); button.translate(0, CAP.y + 0.074, -0.01);
+    add('CapButton', button, gold, hatW);
+    const half = CAP.board / Math.SQRT2;            // the board is turned 45 degrees: a corner points front
+    const corner = [half * 0.98, CAP.y + 0.074, -0.01];
+    const cord = sweep([[0, CAP.y + 0.076, -0.01], [half * 0.5, CAP.y + 0.078, -0.01], corner, [corner[0] + 0.012, CAP.y + 0.02, -0.01], [corner[0] + 0.014, CAP.y - 0.04, -0.01]],
+      profile([[0, 0.0035, 0.0035], [1, 0.0035, 0.0035]]), { rows: 40, cols: 8 });
+    const cordW = chain([['hat', [0, CAP.y + 0.076, -0.01]], ['tassel0', corner], ['tassel1', [corner[0] + 0.012, CAP.y + 0.02, -0.01]], [null, [corner[0] + 0.014, CAP.y - 0.04, -0.01]]], 0.01);
+    add('TasselCord', cord, gold, cordW);
+    const brush = new THREE.ConeGeometry(0.018, 0.07, 16, 1, false);
+    brush.translate(corner[0] + 0.014, CAP.y - 0.06, -0.01);
+    add('TasselBrush', brush, gold, rigid('tassel1'));
+  }
+
   // ---- Neck and body --------------------------------------------------------------------------
   const neckW = chain([['chest', [0, 0.76, 0]], ['neck', [0, 0.8, 0]], ['head', [0, 0.88, 0]], [null, [0, 0.92, 0]]], 0.03);
   add('Neck', sweep([[0, 0.76, 0], [0, 0.84, 0], [0, 0.9, 0]], profile([[0, 0.036, 0.034], [1, 0.034, 0.032]]), { rows: 12, cols: 20 }), mat(C.skin, 'Skin', 0.2), neckW);
@@ -289,6 +336,9 @@ async function build(key) {
     // A white shirt front in the jacket's V, and a red bow tie at the collar.
     const shirt = (u, v) => { const y = 0.79 - (1 - v) * 0.5 * 0.16; const half = 0.045 * ((y - 0.63) / 0.16); return onChest(u * Math.max(0.002, half), y, 0.004); };
     K.patch('Shirt', C.collar, 24, shirt, bodyW);
+    // Gold buttons down the jacket, below the V.
+    const buttons = [0.6, 0.545, 0.49].map((y) => { const b = new THREE.SphereGeometry(0.0085, 14, 10); const at = onChest(0, y, 0.006); b.scale(1, 1, 0.5); b.translate(at.x, at.y, at.z); b.deleteAttribute('uv'); return b; });
+    add('Buttons', mergeGeometries(buttons), mat(C.button, 'Buttons', 0.35), bodyW);
     // The jacket's lapels, a shade darker, along each side of the V.
     for (const s of [1, -1]) {
       const lapel = (u, v) => { const y = 0.79 - (1 - v) * 0.5 * 0.16; const half = 0.045 * ((y - 0.63) / 0.16); const x = half + (u + 1) / 2 * (0.012 + 0.02 * ((y - 0.63) / 0.16)); return onChest(s * x, y, 0.0045); };

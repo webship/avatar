@@ -78,7 +78,8 @@ class AvatarStudioController extends ControllerBase {
         'data-move' => $name,
       ],
     ], array_keys($names), $names);
-    $built_in = array_combine(AvatarReply::GESTURES, array_map(static fn ($g) => ucfirst($g), AvatarReply::GESTURES));
+    $names = ['hatoff' => $this->t('Hat off'), 'thumbsup' => $this->t('Thumbs up')];
+    $built_in = array_combine(AvatarReply::GESTURES, array_map(static fn ($g) => $names[$g] ?? ucfirst($g), AvatarReply::GESTURES));
     $own = array_map(static fn ($m) => $m->label(), $moves);
     $build['layout']['moves'] = [
       '#type' => 'container',

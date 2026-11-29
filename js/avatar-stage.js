@@ -339,6 +339,23 @@ export const GESTURES = {
     },
     face: (t) => ({ surprised: 0.2 * envelope(t) }),
   },
+  hatoff: {
+    // The hand goes up to the head, lifts the hat (an avatar with a "hat"
+    // node, such as Professor Sage's cap), tips it, and puts it back. An
+    // avatar without a hat raises its hand to its head as a greeting.
+    duration: 3.2,
+    pose(t, p, o) {
+      const e = envelope(t, 0.22, 0.22);
+      p.add('rightUpperArm', 0, 0.55 * e, -2.0 * e);
+      p.add('rightLowerArm', 0, 0.1 * e, -1.45 * e);
+      hand(p, 'right', 'fist', e * 0.6);
+      const lift = Math.max(0, (envelope(t, 0.3, 0.3) - 0.35) / 0.65);
+      o.hat = lift;
+      p.add('head', 0.12 * lift, 0, 0.05 * lift);
+      p.add('spine', 0.06 * lift, 0, 0);
+    },
+    face: (t) => ({ happy: envelope(t) }),
+  },
 };
 /* eslint-enable no-mixed-operators */
 
@@ -445,8 +462,8 @@ class Pose {
  *   duration and keyframes (see keyframeMove()).
  *
  * @return {Promise<object>}
- *   The stage: gesture(name), preview(move), talking(on), mouth(shape),
- *   listening(on), dispose().
+ *   The stage: gesture(name), preview(move), hat(on), talking(on),
+ *   mouth(shape), listening(on), dispose().
  */
 export async function createStage(canvas, options) {
   const moves = options.moves !== false;
@@ -507,6 +524,13 @@ export async function createStage(canvas, options) {
   }
   const hips = bone('hips');
   const hipsY = hips ? hips.position.y : 0;
+  // A hat on a node of its own (Professor Sage's cap): gestures may lift it,
+  // and hat(false) takes it off.
+  const hatNode = vrm.scene.getObjectByName('hat');
+  const hatRest = hatNode
+    ? { position: hatNode.position.clone(), rotation: hatNode.rotation.clone() }
+    : null;
+  let hatOn = true;
 
   const custom = {};
   Object.entries(options.customMoves || {}).forEach(([name, def]) => {
@@ -538,7 +562,7 @@ export async function createStage(canvas, options) {
   function update(dt) {
     time += dt;
     const p = new Pose();
-    const o = { hipsY: 0 };
+    const o = { hipsY: 0, hat: 0 };
     Object.entries(REST).forEach(([name, r]) =>
       p.add(name, r.x || 0, r.y || 0, r.z || 0),
     );
@@ -593,6 +617,20 @@ export async function createStage(canvas, options) {
     });
     if (hips) {
       hips.position.y = hipsY + o.hipsY;
+    }
+    if (hatNode) {
+      const lift = o.hat || 0;
+      hatNode.position.set(
+        hatRest.position.x - 0.02 * lift,
+        hatRest.position.y + 0.05 * lift,
+        hatRest.position.z + 0.02 * lift,
+      );
+      hatNode.rotation.set(
+        hatRest.rotation.x - 0.12 * lift,
+        hatRest.rotation.y,
+        hatRest.rotation.z + 0.2 * lift,
+      );
+      hatNode.scale.setScalar(hatOn ? 1 : 0.0001);
     }
 
     const expressions = vrm.expressionManager;
@@ -673,6 +711,10 @@ export async function createStage(canvas, options) {
       if (queue.length < 2) {
         queue.push(name);
       }
+    },
+    hat(on) {
+      hatOn = on !== false;
+      return Boolean(hatNode);
     },
     preview(move) {
       // A move that is not saved yet, played at once: the studio's preview.

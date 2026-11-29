@@ -8,7 +8,7 @@ block, or open its own page at `/avatar/{id}`.
 
 The module comes with three avatars, built in code: the **Druplicon**, the
 Drupal drop (`tools/build-druplicon.mjs`), **Cora**, a friendly guide in
-blues, and **Professor Sage**, a kindly old professor who knows a little about
+blues, and **Professor Sage**, a kindly old professor in a big graduation cap he can take off (the *Hat off* gesture) who knows a little about
 everything (`tools/build-character.mjs`). It also comes with a **scripted
 mind** that answers from keywords you write, so an avatar works with no AI at
 all.

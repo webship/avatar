@@ -15,6 +15,7 @@ final class AvatarReply {
   public const GESTURES = [
     'wave', 'bye', 'nod', 'shake', 'bow', 'think', 'shrug', 'idea', 'explain',
     'point', 'appear', 'surprised', 'confused', 'clap', 'thumbsup', 'listen',
+    'hatoff',
   ];
 
   /**

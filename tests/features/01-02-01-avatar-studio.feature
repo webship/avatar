@@ -11,6 +11,8 @@ Feature: The avatar studio
      And the studio stage should be ready within 40 seconds
     When I press "Wave"
     Then the studio stage should play "wave"
+    When I press "Hat off"
+    Then the studio stage should play "hatoff"
 
   Scenario: A move of my own is added, then played in the studio
     Given I am a logged in user with the "Webmaster" user
