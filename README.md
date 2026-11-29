@@ -6,14 +6,19 @@ Talking avatars that site builders manage: a 3D character with a voice, ears
 and eyes, that remembers the people it knows. Place one with the **Avatar**
 block, or open its own page at `/avatar/{id}`.
 
-The module comes with three avatars, built in code: the **Druplicon**, the
+The module comes with six avatars, built in code: the **Druplicon**, the
 Drupal drop (`tools/build-druplicon.mjs`), **Cora**, a friendly guide in
-blues, and **Professor Sage**, a kindly old professor in a big graduation cap he can take off (the *Hat off* gesture) who knows a little about
-everything (`tools/build-character.mjs`). It also comes with a **scripted
+blues, **Professor Sage**, a kindly old professor in a big graduation cap he can take off (the *Hat off* gesture) who knows a little about
+everything, **The Explainer**, a round, wise professor with wild white hair, a
+white moustache and a graduation cap, **Coach**, a cheerful sports coach in a
+red tracksuit and sports cap with a whistle, and **Nurse**, a kind nurse in
+teal scrubs and a white cap with a red cross (`tools/build-character.mjs`). It also comes with a **scripted
 mind** that answers from keywords you write, so an avatar works with no AI at
 all.
 
-![Cora](images/cora-face.png) ![Professor Sage](images/sage-face.png) The
+![Cora](images/cora-face.png) ![Professor Sage](images/sage-face.png)
+![The Explainer](images/explainer-face.png) ![Coach](images/coach-face.png)
+![Nurse](images/nurse-face.png) The
 [AI Avatar](https://www.drupal.org/project/ai_avatar) module gives an avatar a
 Drupal AI mind, ears and voice, and eyes that can see a camera picture.
 
@@ -185,8 +190,8 @@ remembers about them.
   CI runs them on a fresh Drupal CMS.
 - The Druplicon: `npm install && npm run build:druplicon` writes
   `models/druplicon.vrm`.
-- Cora and Professor Sage: `npm run build:characters` writes `models/cora.vrm`
-  and `models/sage.vrm`, from `tools/build-character.mjs` and the pieces it
+- Cora, Professor Sage, The Explainer, Coach and Nurse: `npm run
+  build:characters` writes their `models/*.vrm`, from `tools/build-character.mjs` and the pieces it
   shares in `tools/character-kit.mjs` (a skeleton on VRM humanoid bones,
   tubes, outlines, a face with the expressions, the VRM export). Add a
   character there, then its keyword to `AvatarInterface::CHARACTERS`.
@@ -195,7 +200,8 @@ remembers about them.
   avatars name it `<module>:<name>` as their model and picture. Build one from
   a definition (a JSON file with the keys of the entries of `CHARACTERS` in
   `tools/build-character.mjs`: colors, hair `long`, `tufts` or `wild`, glasses,
-  a moustache, a full beard, a shirt or a bow tie, a graduation cap, and the
+  a moustache, a full beard, a shirt or a bow tie, a cap (`true` for a graduation
+  cap, `'sport'` with a visor, `'nurse'` with a red cross), a whistle, and the
   body: `torso` (the half width and depth of the torso from the hips to the
   shoulders, rounder with a belly or slimmer) and `limbs` (thicker arms and
   legs, 1 is the default)...):

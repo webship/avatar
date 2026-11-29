@@ -153,7 +153,7 @@ final class AvatarTest extends KernelTestBase {
   public function testCharacters(): void {
     $builder = \Drupal::service('avatar.builder');
     $module = \Drupal::service('extension.list.module')->getPath('avatar');
-    $this->assertSame(['druplicon', 'cora', 'sage'], array_keys(AvatarInterface::CHARACTERS));
+    $this->assertSame(['druplicon', 'cora', 'sage', 'explainer', 'coach', 'nurse'], array_keys(AvatarInterface::CHARACTERS));
     foreach (array_keys(AvatarInterface::CHARACTERS) as $keyword) {
       $this->assertFileExists("$module/models/$keyword.vrm");
       $this->assertFileExists("$module/images/$keyword.png");

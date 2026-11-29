@@ -21,6 +21,9 @@ interface AvatarInterface extends ConfigEntityInterface {
     'druplicon' => 'Druplicon',
     'cora' => 'Cora',
     'sage' => 'Professor Sage',
+    'explainer' => 'The Explainer',
+    'coach' => 'Coach',
+    'nurse' => 'Nurse',
   ];
 
   /**

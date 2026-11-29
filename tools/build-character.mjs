@@ -33,6 +33,36 @@ const CHARACTERS = {
     },
     hair: 'long', glasses: false, beard: false, skirt: true, bowTie: false, blush: true,
   },
+  explainer: {
+    name: 'The Explainer',
+    file: 'explainer.vrm',
+    // A warm, round professor in the spirit of a wise cartoon scientist: wild white hair, a white
+    // moustache, gold glasses, a bow tie and a big graduation cap.
+    C: { skin: 0xf1c7a7, skinDeep: 0xd8a585, blush: 0xeaa59a, hair: 0xf6f4f0, hairDeep: 0xd8d3cc, beard: 0xe9e5df, moustache: 0xe9e5df, top: 0x8a5a3b, lapel: 0x6b4128, collar: 0xffffff, legs: 0x2f3a52, shoes: 0x3b271a, iris: 0x6f7d3e, pupil: 0x1f1a0a, sclera: 0xffffff, brow: 0xcfc9c1, lips: 0xc47f70, mouth: 0x4a1d1f, outline: 0x22252e, cap: 0x1d2029, tassel: 0xe3b23c, button: 0xe3c27a, bowTie: 0xb3202a, glasses: 0xb8892b },
+    hair: "wild", glasses: true, beard: false, moustache: true, fullBeard: false, skirt: false, bowTie: true, shirt: true, blush: true, cap: true, eyeScale: 1.1, smile: 1.5, baggy: 1.3, torso: [[0, 0.132, 0.112], [0.28, 0.148, 0.145], [0.55, 0.138, 0.12], [0.85, 0.126, 0.09], [1, 0.056, 0.045]], limbs: 1.2,
+  },
+  coach: {
+    name: 'Coach',
+    file: 'coach.vrm',
+    // A cheerful sports coach: a red tracksuit, a red sports cap and a whistle round the neck.
+    C: { skin: 0xe0ac87, skinDeep: 0xc98f6b, blush: 0xe9958a, hair: 0x4a3426, hairDeep: 0x2e2018, clip: 0,
+      top: 0xd02a3f, collar: 0xffffff, lapel: 0xa81f31, skirt: 0, legs: 0x1f2a44, shoes: 0xf4f4f5,
+      iris: 0x3f6b2a, pupil: 0x0e1a08, sclera: 0xffffff, brow: 0x2e2018, lips: 0xc06b5c, mouth: 0x4a1d1f,
+      outline: 0x22252e, cap: 0xd02a3f, tassel: 0xf4f4f5, button: 0xf4f4f5 },
+    hair: 'tufts', glasses: false, beard: false, skirt: false, bowTie: false, shirt: false, blush: true,
+    cap: 'sport', whistle: true, moustache: false, eyeScale: 1.1, smile: 1.6, limbs: 1.05,
+  },
+  nurse: {
+    name: 'Nurse',
+    file: 'nurse.vrm',
+    // A kind nurse: teal scrubs, white shoes, and a white cap with a red cross.
+    C: { skin: 0xf0c6a4, skinDeep: 0xdca783, blush: 0xf2a0a4, hair: 0x5a3a28, hairDeep: 0x3b2619, clip: 0xffffff,
+      top: 0x14a39a, collar: 0xffffff, skirt: 0, legs: 0x0f766e, shoes: 0xffffff,
+      iris: 0x6b4a2a, pupil: 0x1f130a, sclera: 0xffffff, brow: 0x3b2619, lips: 0xd77a82, mouth: 0x5a1f2a,
+      outline: 0x1b2440, cap: 0xffffff, tassel: 0xdc2626, button: 0xffffff },
+    hair: 'long', glasses: false, beard: false, skirt: false, bowTie: false, blush: true,
+    cap: 'nurse', eyeScale: 1.12, smile: 1.4,
+  },
   sage: {
     name: 'Professor Sage',
     file: 'sage.vrm',
@@ -117,8 +147,12 @@ async function build(key) {
   }
   // The cap sits on a bone of its own, so the stage can lift it off; its tassel hangs on springs.
   const CAP = { y: HC.y + HR.y * 0.8, board: 0.46, thick: 0.016 };
-  if (P.cap) {
+  // The cap: true or 'graduation' (with a tassel), 'sport' (a visor) or 'nurse' (a red cross).
+  const CAP_STYLE = P.cap === true ? 'graduation' : (P.cap || '');
+  if (CAP_STYLE) {
     bone('hat', B.head, 0, CAP.y, 0);
+  }
+  if (CAP_STYLE === 'graduation') {
     const corner = CAP.board / Math.SQRT2 * 0.98;
     bone('tassel0', B.hat, corner, CAP.y + 0.074, -0.01);
     bone('tassel1', B.tassel0, corner + 0.012, CAP.y + 0.02, -0.01);
@@ -341,7 +375,41 @@ async function build(key) {
     add('Glasses', gg, mat(C.glasses, 'Glasses', 0.1), headW);
   }
 
-  if (P.cap) {
+  if (CAP_STYLE === 'sport') {
+    // A sports cap: a round crown over the top of the head, a stiff visor at the front and a
+    // button on top.
+    const hatW = rigid('hat');
+    const capMat = mat(C.cap, 'Cap', 0.12);
+    const crown = new THREE.SphereGeometry(1, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2);
+    crown.scale(HR.x * 1.05, HR.y * 0.78, HR.z * 1.05); crown.translate(0, CAP.y - 0.05, -0.004);
+    const visor = new THREE.CylinderGeometry(HR.x * 0.95, HR.x * 0.95, 0.01, 40, 1, false, -Math.PI / 2, Math.PI);
+    visor.scale(1, 1, 0.9); visor.rotateX(0.32); visor.translate(0, CAP.y - 0.045, HR.z * 0.55);
+    const capGeo = mergeGeometries([crown, visor].map((g) => { if (g.attributes.uv) g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; }));
+    capGeo.computeVertexNormals();
+    add('Cap', capGeo, capMat, hatW);
+    const button = new THREE.SphereGeometry(0.014, 16, 10); button.scale(1, 0.6, 1); button.translate(0, CAP.y - 0.05 + HR.y * 0.78, -0.004);
+    add('CapButton', button, mat(C.tassel || C.cap, 'CapButton', 0.2), hatW);
+  }
+
+  if (CAP_STYLE === 'nurse') {
+    // A nurse's cap: a short white band over the front of the head, folded up, with a red cross.
+    const hatW = rigid('hat');
+    const band = new THREE.CylinderGeometry(HR.x * 0.86, HR.x * 0.96, 0.07, 40, 1, true, -Math.PI * 0.42, Math.PI * 0.84);
+    band.rotateX(-0.25); band.translate(0, CAP.y + 0.0, 0.02);
+    const top = new THREE.SphereGeometry(1, 32, 12, -Math.PI * 0.42, Math.PI * 0.84, 0, Math.PI / 2);
+    top.scale(HR.x * 0.86, 0.02, HR.z * 0.8); top.rotateX(-0.25); top.translate(0, CAP.y + 0.035, 0.02);
+    const capGeo = mergeGeometries([band, top].map((g) => { if (g.attributes.uv) g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; }));
+    capGeo.computeVertexNormals();
+    add('Cap', capGeo, mat(C.cap, 'Cap', 0.1), hatW);
+    const cross = mat(C.tassel, 'Cross', 0.2);
+    const z = HR.z * 0.96 + 0.03;
+    for (const [w, h] of [[0.036, 0.012], [0.012, 0.036]]) {
+      const bar = new THREE.BoxGeometry(w, h, 0.004); bar.rotateX(-0.25); bar.translate(0, CAP.y + 0.005, z);
+      add(`Cross${w}`, bar, cross, hatW);
+    }
+  }
+
+  if (CAP_STYLE === 'graduation') {
     // A big graduation cap: a skull cap over the crown, a wide square board on top, a button in the
     // middle, and a gold tassel on a cord that runs to a corner and hangs over the side.
     const hatW = rigid('hat');
@@ -376,6 +444,15 @@ async function build(key) {
   // give its own, rounder with a belly or slimmer; the limbs may be thicker (P.limbs).
   const TORSO = P.torso || [[0, 0.11, 0.08], [0.3, 0.098, 0.072], [0.62, 0.112, 0.078], [0.85, 0.118, 0.078], [1, 0.05, 0.04]];
   const LIMB = P.limbs || 1;
+  if (P.whistle) {
+    // A whistle on a cord round the neck, at the chest: a coach's sign.
+    const front = (TORSO[3] ? TORSO[3][2] : 0.078) * (P.baggy || 1) + 0.012;
+    const cordPath = [[-0.045, 0.79, 0.01], [-0.03, 0.72, front * 0.85], [0, 0.665, front], [0.03, 0.72, front * 0.85], [0.045, 0.79, 0.01]];
+    const chestW = rigid('chest');
+    add('WhistleCord', sweep(cordPath, profile([[0, 0.0028, 0.0028], [1, 0.0028, 0.0028]]), { rows: 30, cols: 8 }), mat(C.tassel, 'Cord', 0.3), chestW);
+    const body = new THREE.CylinderGeometry(0.014, 0.014, 0.036, 20); body.rotateZ(Math.PI / 2); body.translate(0.012, 0.655, front + 0.008);
+    add('Whistle', body, mat(0xc9ced6, 'Whistle', 0.7), chestW);
+  }
   const neckW = chain([['chest', [0, 0.76, 0]], ['neck', [0, 0.8, 0]], ['head', [0, 0.88, 0]], [null, [0, 0.92, 0]]], 0.03);
   add('Neck', sweep([[0, 0.76, 0], [0, 0.84, 0], [0, 0.9, 0]], profile([[0, 0.036, 0.034], [1, 0.034, 0.032]]), { rows: 12, cols: 20 }), mat(C.skin, 'Skin', 0.2), neckW);
   const bodyW = chain([['hips', [0, 0.42, 0]], ['spine', [0, 0.57, 0]], ['chest', [0, 0.67, 0]], ['neck', [0, 0.8, 0]], [null, [0, 0.83, 0]]], 0.05);
