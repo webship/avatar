@@ -372,15 +372,19 @@ async function build(key) {
   }
 
   // ---- Neck and body --------------------------------------------------------------------------
+  // The torso, from the hips (0) to the shoulders (1): half its width and depth. A definition may
+  // give its own, rounder with a belly or slimmer; the limbs may be thicker (P.limbs).
+  const TORSO = P.torso || [[0, 0.11, 0.08], [0.3, 0.098, 0.072], [0.62, 0.112, 0.078], [0.85, 0.118, 0.078], [1, 0.05, 0.04]];
+  const LIMB = P.limbs || 1;
   const neckW = chain([['chest', [0, 0.76, 0]], ['neck', [0, 0.8, 0]], ['head', [0, 0.88, 0]], [null, [0, 0.92, 0]]], 0.03);
   add('Neck', sweep([[0, 0.76, 0], [0, 0.84, 0], [0, 0.9, 0]], profile([[0, 0.036, 0.034], [1, 0.034, 0.032]]), { rows: 12, cols: 20 }), mat(C.skin, 'Skin', 0.2), neckW);
   const bodyW = chain([['hips', [0, 0.42, 0]], ['spine', [0, 0.57, 0]], ['chest', [0, 0.67, 0]], ['neck', [0, 0.8, 0]], [null, [0, 0.83, 0]]], 0.05);
   const torso = sweep([[0, 0.42, 0], [0, 0.52, 0], [0, 0.63, 0], [0, 0.74, 0], [0, 0.82, 0]],
-    profile([[0, 0.11, 0.08], [0.3, 0.098, 0.072], [0.62, 0.112, 0.078], [0.85, 0.118, 0.078], [1, 0.05, 0.04]]), { ref: [1, 0, 0], rows: 40, cols: 32, caps: [0.6, 0.5] });
+    profile(TORSO), { ref: [1, 0, 0], rows: 40, cols: 32, caps: [0.6, 0.5] });
   add('Torso', torso, mat(C.top, 'Top'), bodyW);
   outline('TorsoOutline', torso, bodyW, OL);
   // The front of the torso at height y, for what is worn on it.
-  const torsoR = profile([[0, 0.11, 0.08], [0.3, 0.098, 0.072], [0.62, 0.112, 0.078], [0.85, 0.118, 0.078], [1, 0.05, 0.04]]);
+  const torsoR = profile(TORSO);
   const onChest = (x, y, lift = 0.003) => { const [ru, rw] = torsoR(Math.min(1, Math.max(0, (y - 0.42) / 0.4))); return new THREE.Vector3(x, y, rw * Math.sqrt(Math.max(0, 1 - (x / ru) ** 2)) + lift); };
   if (P.bowTie || P.shirt) {
     // A white shirt front in the jacket's V, and a red bow tie at the collar.
@@ -422,7 +426,7 @@ async function build(key) {
     const X = (x) => s * x;
     const armW = chain([['chest', [X(0.06), SH, 0]], [`${side}UpperArm`, [X(ARM.shoulder), SH, 0]], [`${side}LowerArm`, [X(ARM.elbow), SH, 0]], [`${side}Hand`, [X(ARM.wrist), SH, 0]], [null, [X(ARM.wrist + 0.01), SH, 0]]], 0.03);
     const sleeve = sweep([[X(0.07), SH, 0], [X(ARM.shoulder), SH, 0], [X(ARM.elbow), SH, 0], [X(ARM.wrist - 0.006), SH, 0]],
-      profile([[0, 0.044, 0.042], [0.3, 0.038, 0.036], [0.6, 0.032, 0.031], [1, 0.03, 0.029]]), { rows: 40, cols: 20, caps: [1, 0.3] });
+      profile([[0, 0.044, 0.042], [0.3, 0.038, 0.036], [0.6, 0.032, 0.031], [1, 0.03, 0.029]].map(([t, a, b]) => [t, a * LIMB, b * LIMB])), { rows: 40, cols: 20, caps: [1, 0.3] });
     add(`${side}Sleeve`, sleeve, mat(C.top, 'Top'), armW);
     outline(`${side}SleeveOutline`, sleeve, armW, OL);
     const cuffW = chain([[`${side}LowerArm`, [X(ARM.wrist - 0.03), SH, 0]], [`${side}Hand`, [X(ARM.wrist), SH, 0]], [null, [X(ARM.wrist + 0.01), SH, 0]]], 0.012);

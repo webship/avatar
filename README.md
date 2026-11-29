@@ -195,7 +195,10 @@ remembers about them.
   avatars name it `<module>:<name>` as their model and picture. Build one from
   a definition (a JSON file with the keys of the entries of `CHARACTERS` in
   `tools/build-character.mjs`: colors, hair `long`, `tufts` or `wild`, glasses,
-  a moustache, a full beard, a shirt or a bow tie, a graduation cap...):
+  a moustache, a full beard, a shirt or a bow tie, a graduation cap, and the
+  body: `torso` (the half width and depth of the torso from the hips to the
+  shoulders, rounder with a belly or slimmer) and `limbs` (thicker arms and
+  legs, 1 is the default)...):
   `node tools/build-character.mjs path/to/name.json --out path/to/module/models`.
 - Their pictures, `images/<keyword>.png` (waving) and `images/<keyword>-face.png`
   (for small spots such as a chat header), are rendered from that model on the
