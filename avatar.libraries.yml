@@ -1,3 +1,15 @@
+studio:
+  version: VERSION
+  js:
+    js/avatar-studio.js: {}
+  css:
+    component:
+      css/avatar-studio.css: {}
+  dependencies:
+    - core/drupal
+    - core/drupalSettings
+    - core/once
+
 ear:
   version: VERSION
   js:

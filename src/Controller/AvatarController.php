@@ -128,7 +128,8 @@ final class AvatarController extends ControllerBase {
       ]);
       $reply = new AvatarReply((string) $this->t('Sorry, I lost my train of thought. Please try again.'), 'confused');
     }
-    $response = new JsonResponse($reply->toArray());
+    $moves = array_keys($this->entityTypeManager()->getStorage('avatar_move')->loadByProperties(['status' => TRUE]));
+    $response = new JsonResponse($reply->toArray(array_map('strval', $moves)));
     $response->setPrivate();
     $response->headers->addCacheControlDirective('no-store');
     return $response;

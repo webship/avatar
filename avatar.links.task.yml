@@ -2,6 +2,16 @@ entity.avatar.collection:
   title: 'Avatars'
   route_name: entity.avatar.collection
   base_route: entity.avatar.collection
+avatar.studio:
+  title: 'Studio'
+  route_name: avatar.studio
+  base_route: entity.avatar.collection
+  weight: 2
+entity.avatar_move.collection:
+  title: 'Moves'
+  route_name: entity.avatar_move.collection
+  base_route: entity.avatar.collection
+  weight: 4
 avatar.settings:
   title: 'Settings'
   route_name: avatar.settings

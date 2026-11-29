@@ -23,7 +23,8 @@ final class AvatarReply {
    * @param string $text
    *   What the avatar says, as plain text.
    * @param string $gesture
-   *   One of self::GESTURES, or an empty string.
+   *   One of self::GESTURES, the machine name of one of the site's moves, or
+   *   an empty string.
    * @param array $actions
    *   Extra instructions for the page, such as ['camera' => 'ask'] when the
    *   avatar asks to see something. Each mind documents its own.
@@ -36,11 +37,15 @@ final class AvatarReply {
 
   /**
    * Returns the reply as the JSON the page reads.
+   *
+   * @param string[] $moves
+   *   The machine names of the site's own moves, which a reply may name too.
    */
-  public function toArray(): array {
+  public function toArray(array $moves = []): array {
+    $known = in_array($this->gesture, self::GESTURES, TRUE) || in_array($this->gesture, $moves, TRUE);
     return [
       'text' => $this->text,
-      'gesture' => in_array($this->gesture, self::GESTURES, TRUE) ? $this->gesture : '',
+      'gesture' => $known ? $this->gesture : '',
       'actions' => $this->actions,
     ];
   }

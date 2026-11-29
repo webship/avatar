@@ -150,3 +150,55 @@ avatar.mind_settings.scripted:
     fallback:
       type: text
       label: 'Fallback answer'
+
+avatar.move.*:
+  type: config_entity
+  label: 'Avatar move'
+  mapping:
+    id:
+      type: machine_name
+      label: 'Machine name'
+    label:
+      type: required_label
+      label: 'Name'
+    description:
+      type: text
+      label: 'What the move is for'
+    duration:
+      type: float
+      label: 'How long it takes, in seconds'
+    keyframes:
+      type: sequence
+      label: 'Keyframes'
+      sequence:
+        type: mapping
+        label: 'Keyframe'
+        mapping:
+          at:
+            type: float
+            label: 'When, from 0 to 1'
+          bones:
+            type: sequence
+            label: 'Bones it turns'
+            sequence:
+              type: sequence
+              label: 'Turn round x, y and z, in radians'
+              sequence:
+                type: float
+                label: 'Radians'
+          face:
+            type: sequence
+            label: 'Expressions'
+            sequence:
+              type: float
+              label: 'Weight'
+          hands:
+            type: mapping
+            label: 'Hands'
+            mapping:
+              left:
+                type: string
+                label: 'Left hand shape'
+              right:
+                type: string
+                label: 'Right hand shape'

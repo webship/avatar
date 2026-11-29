@@ -11,6 +11,7 @@ use Drupal\Component\Utility\UrlHelper;
 use Drupal\Core\Asset\AssetQueryStringInterface;
 use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Config\ConfigFactoryInterface;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Extension\ExtensionPathResolver;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\File\FileUrlGeneratorInterface;
@@ -43,6 +44,7 @@ class AvatarBuilder {
     protected ModuleHandlerInterface $moduleHandler,
     protected AccountProxyInterface $currentUser,
     protected AssetQueryStringInterface $assetQueryString,
+    protected EntityTypeManagerInterface $entityTypeManager,
     #[Autowire(param: 'app.root')]
     protected string $appRoot,
   ) {}
@@ -111,6 +113,8 @@ class AvatarBuilder {
                 'stage' => $base . '/js/avatar-stage.js' . $query,
               ],
             ],
+            // The site's own moves, which every avatar on the page can make.
+            'moves' => $this->moves($cache),
           ],
         ],
       ],
@@ -118,6 +122,41 @@ class AvatarBuilder {
     $this->attachImportMap($build);
     $cache->applyTo($build);
     return $build;
+  }
+
+  /**
+   * Returns the site's own moves as the stage takes them, by machine name.
+   *
+   * @param \Drupal\Core\Cache\CacheableMetadata|null $cache
+   *   Collects the cache tags of the moves.
+   *
+   * @return array
+   *   Each move: duration and keyframes.
+   */
+  public function moves(?CacheableMetadata $cache = NULL): array {
+    $cache?->addCacheTags(['config:avatar_move_list']);
+    $moves = [];
+    $storage = $this->entityTypeManager->getStorage('avatar_move');
+    foreach ($storage->loadByProperties(['status' => TRUE]) as $move) {
+      /** @var \Drupal\avatar\Entity\AvatarMoveInterface $move */
+      $moves[$move->id()] = $move->toStage();
+    }
+    ksort($moves);
+    return $moves;
+  }
+
+  /**
+   * Returns the address of the stage script, for pages that draw an avatar.
+   */
+  public function stageUrl(): string {
+    return base_path() . $this->extensionPathResolver->getPath('module', 'avatar') . '/js/avatar-stage.js?' . $this->assetQueryString->get();
+  }
+
+  /**
+   * Returns the address of an avatar's model.
+   */
+  public function modelAddress(AvatarInterface $avatar): string {
+    return $this->modelUrl($avatar, base_path() . $this->extensionPathResolver->getPath('module', 'avatar'));
   }
 
   /**

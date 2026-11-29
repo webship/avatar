@@ -126,3 +126,14 @@ Then(/^the avatar "([^"]*)" should not say "([^"]*)" within (\d+) seconds?$/, as
     throw new Error(`The avatar said "${text}".`);
   }
 });
+
+Then(/^the studio stage should be ready(?: within (\d+) seconds?)?$/, async function (wait) {
+  await this.page.waitForSelector('.avatar-studio--ready', { timeout: seconds(wait, 40) });
+});
+
+Then(/^the studio stage should play "([^"]*)"(?: within (\d+) seconds?)?$/, async function (move, wait) {
+  await this.page.waitForFunction((name) => {
+    const canvas = document.querySelector('.avatar-studio__stage');
+    return canvas && canvas.dataset.playing === name;
+  }, move, { timeout: seconds(wait, 10), polling: 50 });
+});

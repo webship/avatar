@@ -113,6 +113,8 @@
         this.stage = await module.createStage(this.canvas, {
           model: this.settings.model,
           moves: Boolean(this.abilities.moves) && !still,
+          customMoves:
+            (drupalSettings.avatar && drupalSettings.avatar.moves) || {},
         });
         this.root.classList.add('avatar--ready');
         this.stage.gesture('appear');

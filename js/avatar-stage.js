@@ -342,6 +342,82 @@ export const GESTURES = {
 };
 /* eslint-enable no-mixed-operators */
 
+/**
+ * Turns a move made of keyframes into a gesture the stage can play.
+ *
+ * The move is data, never code (an avatar_move config entity): a duration in
+ * seconds and keyframes, each at a point of the move (0 to 1) with the bones
+ * it turns (radians round x, y and z), the expressions it shows (0 to 1) and
+ * the shapes of the hands. The move starts and ends at rest, and eases from
+ * keyframe to keyframe.
+ *
+ * @param {object} def
+ *   The move: duration and keyframes.
+ *
+ * @return {object}
+ *   A gesture: duration, pose(t, p) and face(t).
+ */
+export function keyframeMove(def) {
+  const frames = [{ at: 0 }]
+    .concat(
+      (def.keyframes || [])
+        .filter((f) => f && f.at > 0 && f.at < 1)
+        .sort((a, b) => a.at - b.at),
+    )
+    .concat([{ at: 1 }]);
+  const between = (t) => {
+    let i = 0;
+    while (i < frames.length - 2 && t > frames[i + 1].at) {
+      i += 1;
+    }
+    const a = frames[i];
+    const b = frames[i + 1];
+    const k = ease(Math.min(1, Math.max(0, (t - a.at) / (b.at - a.at || 1))));
+    return [a, b, k];
+  };
+  const mix = (x, y, k) => x + (y - x) * k;
+  return {
+    duration: Math.min(10, Math.max(0.5, Number(def.duration) || 2)),
+    pose(t, p) {
+      const [a, b, k] = between(t);
+      const bonesA = a.bones || {};
+      const bonesB = b.bones || {};
+      new Set(Object.keys(bonesA).concat(Object.keys(bonesB))).forEach(
+        (name) => {
+          const x = bonesA[name] || [0, 0, 0];
+          const y = bonesB[name] || [0, 0, 0];
+          p.add(
+            name,
+            mix(x[0], y[0], k),
+            mix(x[1], y[1], k),
+            mix(x[2], y[2], k),
+          );
+        },
+      );
+      ['left', 'right'].forEach((side) => {
+        const from = (a.hands || {})[side];
+        const to = (b.hands || {})[side];
+        if (from) {
+          hand(p, side, from, 1 - k);
+        }
+        if (to) {
+          hand(p, side, to, k);
+        }
+      });
+    },
+    face(t) {
+      const [a, b, k] = between(t);
+      const faceA = a.face || {};
+      const faceB = b.face || {};
+      const out = {};
+      new Set(Object.keys(faceA).concat(Object.keys(faceB))).forEach((name) => {
+        out[name] = mix(faceA[name] || 0, faceB[name] || 0, k);
+      });
+      return out;
+    },
+  };
+}
+
 const MOUTH = ['aa', 'ih', 'ou', 'ee', 'oh'];
 const MOODS = ['happy', 'surprised', 'relaxed', 'sad', 'angry'];
 
@@ -365,11 +441,12 @@ class Pose {
  *   The canvas.
  * @param {object} options
  *   model: the URL of a VRM file; moves: FALSE keeps it still but for its
- *   mouth and eyes.
+ *   mouth and eyes; customMoves: moves of the site by machine name, each a
+ *   duration and keyframes (see keyframeMove()).
  *
  * @return {Promise<object>}
- *   The stage: gesture(name), talking(on), mouth(shape), listening(on),
- *   dispose().
+ *   The stage: gesture(name), preview(move), talking(on), mouth(shape),
+ *   listening(on), dispose().
  */
 export async function createStage(canvas, options) {
   const moves = options.moves !== false;
@@ -431,6 +508,11 @@ export async function createStage(canvas, options) {
   const hips = bone('hips');
   const hipsY = hips ? hips.position.y : 0;
 
+  const custom = {};
+  Object.entries(options.customMoves || {}).forEach(([name, def]) => {
+    custom[name] = keyframeMove(def);
+  });
+  const known = (name) => GESTURES[name] || custom[name];
   const queue = [];
   let current = null;
   let time = 0;
@@ -445,8 +527,12 @@ export async function createStage(canvas, options) {
   const mood = Object.fromEntries(MOODS.map((k) => [k, 0]));
 
   function next() {
-    const name = queue.shift();
-    current = name ? { def: GESTURES[name], start: time } : null;
+    const item = queue.shift();
+    const def = typeof item === 'string' ? known(item) : item;
+    current = def ? { def, start: time } : null;
+    // Which move plays, for people who build moves and for tests.
+    canvas.dataset.playing =
+      (item && (typeof item === 'string' ? item : item.name)) || '';
   }
 
   function update(dt) {
@@ -581,12 +667,18 @@ export async function createStage(canvas, options) {
 
   return {
     gesture(name) {
-      if (!moves || !GESTURES[name]) {
+      if (!moves || !known(name)) {
         return;
       }
       if (queue.length < 2) {
         queue.push(name);
       }
+    },
+    preview(move) {
+      // A move that is not saved yet, played at once: the studio's preview.
+      queue.length = 0;
+      current = null;
+      queue.push({ ...keyframeMove(move || {}), name: 'preview' });
     },
     talking(on) {
       talking = Boolean(on);

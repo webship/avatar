@@ -53,6 +53,40 @@ Drupal AI mind, ears and voice, and eyes that can see a camera picture.
   set it with the `setKnowledge` config action.
 - **Minds as plugins**: `#[AvatarMind]` plugins decide how an avatar answers.
 
+## The avatar studio
+
+*Structure » Avatars » Studio* shows an avatar on its stage. Pick any avatar,
+play every gesture that comes with the module and every move of your own, and
+start a new avatar like the Druplicon, Cora or Professor Sage (the add form
+opens with that look).
+
+**Moves of your own** (*Structure » Avatars » Moves*) are configuration: a
+name, a length in seconds and keyframes in YAML. Each keyframe is a point of
+the move from 0 (its start) to 1 (its end), and the move starts and ends at
+rest:
+
+```yaml
+- at: 0.3
+  bones:
+    leftUpperArm: [0, 0, 1.2]     # radians round x, y and z
+    rightUpperArm: [0, 0, -1.2]
+  face:
+    happy: 1                      # 0 to 1
+  hands:
+    left: open                    # open, point, fist, thumbsup, peace
+    right: open
+- at: 0.6
+  bones:
+    head: [-0.15, 0, 0]
+  face:
+    surprised: 0.3
+```
+
+A move is data, never code: only the bones, expressions and hand shapes the
+stage knows are kept, in safe ranges. *Try it* on the form plays the move on
+an avatar before it is saved. A mind makes a move by giving its machine name
+as the gesture.
+
 ## Privacy and safety
 
 Avatars are meant for homes and schools, where children talk to them.

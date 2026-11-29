@@ -1,0 +1,56 @@
+/**
+ * @file
+ * The avatar studio.
+ */
+
+.avatar-studio__layout {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+}
+
+.avatar-studio__stage {
+  display: block;
+  width: 100%;
+  max-width: 480px;
+  aspect-ratio: 1;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #eef4fb, #dfe9f5);
+}
+
+.avatar-studio__message {
+  min-height: 1.5em;
+}
+
+.avatar-studio__move {
+  margin: 0 0.4rem 0.4rem 0;
+}
+
+.avatar-studio__characters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.avatar-studio__character {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.75rem;
+  text-align: center;
+  border: 1px solid currentColor;
+  border-radius: 12px;
+  gap: 0.5rem;
+}
+
+.avatar-studio__character img {
+  border-radius: 50%;
+  background: #eef4fb;
+}
+
+@media (max-width: 48rem) {
+  .avatar-studio__layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

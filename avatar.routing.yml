@@ -31,3 +31,20 @@ avatar.settings:
     _title: 'Avatar settings'
   requirements:
     _permission: 'administer avatars'
+
+avatar.studio:
+  path: '/admin/structure/avatar/studio'
+  defaults:
+    _controller: '\Drupal\avatar\Controller\AvatarStudioController::studio'
+    _title: 'Avatar studio'
+  requirements:
+    _permission: 'administer avatars'
+
+avatar.move_preview:
+  path: '/admin/structure/avatar/moves/preview'
+  defaults:
+    _controller: '\Drupal\avatar\Controller\AvatarStudioController::preview'
+  methods: [POST]
+  requirements:
+    _permission: 'administer avatars'
+    _csrf_request_header_token: 'TRUE'

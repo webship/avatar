@@ -40,6 +40,12 @@ class AvatarForm extends EntityForm {
     $form = parent::form($form, $form_state);
     /** @var \Drupal\avatar\Entity\AvatarInterface $avatar */
     $avatar = $this->entity;
+    // "Start a new avatar like Cora" in the studio: its look to begin with.
+    $like = (string) $this->getRequest()->query->get('model', '');
+    if ($avatar->isNew() && isset(AvatarInterface::CHARACTERS[$like]) && !$form_state->isRebuilding()) {
+      $avatar->set('model', $like);
+      $avatar->set('picture', $like);
+    }
     $abilities = $avatar->getAbilities();
     $voice = $avatar->getVoice();
     $people = $avatar->getPeopleSettings();
