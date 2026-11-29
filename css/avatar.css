@@ -17,6 +17,11 @@
   max-width: 48rem;
   color: var(--avatar-text);
 }
+/* A theme's button styles (Gin's display: block) must not show what the
+   avatar hides, such as "Look" before a camera is on. */
+.avatar [hidden] {
+  display: none !important;
+}
 .avatar--full {
   margin-inline: auto;
 }
