@@ -1,0 +1,376 @@
+// Builds the avatars that come with the Avatar module besides the Druplicon, from shapes in code:
+//
+// - Cora (models/cora.vrm): a friendly guide in blues, her name from the cortex, the brain's outer
+//   layer, where it thinks, and easy to say in any language. Long blue hair, a blue dress with a white
+//   collar, and a hair clip.
+// - Professor Sage (models/sage.vrm): a kindly old professor who knows a little about everything:
+//   white tufts of hair round a bald crown, bushy eyebrows and moustache, round glasses, a tweed
+//   jacket, a white shirt and a red bow tie.
+//
+// Both are original characters made for this module, licensed under the GPL like it. They are
+// cartoon people of about 1.3 m, with a big head, on VRM humanoid bones (fingers included), the same
+// expressions as the Druplicon, and spring bones for hair that sways.
+//
+//   npm install && npm run build:characters            (or: node tools/build-character.mjs cora)
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { createKit, smooth, EXPRESSIONS } from './character-kit.mjs';
+
+const MODELS = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'models');
+
+const CHARACTERS = {
+  cora: {
+    name: 'Cora',
+    file: 'cora.vrm',
+    C: {
+      skin: 0xf3cfb0, skinDeep: 0xe2ad8c, blush: 0xf4a3a8,
+      hair: 0x2f6fe0, hairDeep: 0x1d4fb8, clip: 0x8fd3ff,
+      top: 0x3b82f6, collar: 0xffffff, skirt: 0x1e40af, legs: 0x1e2a5a, shoes: 0xffffff,
+      iris: 0x1d6fe8, pupil: 0x0b1f4d, sclera: 0xffffff, brow: 0x1d4fb8,
+      lips: 0xd77a82, mouth: 0x5a1f2a, outline: 0x1b2440,
+    },
+    hair: 'long', glasses: false, beard: false, skirt: true, bowTie: false, blush: true,
+  },
+  sage: {
+    name: 'Professor Sage',
+    file: 'sage.vrm',
+    C: {
+      skin: 0xf0c7a6, skinDeep: 0xd9a585, blush: 0xeeaaa0,
+      hair: 0xf2f3f5, hairDeep: 0xd5d8de, clip: 0,
+      top: 0x8b6b4a, collar: 0xffffff, skirt: 0, legs: 0x5b6068, shoes: 0x4a3222,
+      iris: 0x6b4423, pupil: 0x1f130a, sclera: 0xffffff, brow: 0xe8e9ec,
+      lips: 0xbf7a68, mouth: 0x4a1d1f, outline: 0x2a2320, bowTie: 0xc0262d, glasses: 0x3a2c25, lapel: 0x6b5038,
+    },
+    hair: 'tufts', glasses: true, beard: true, skirt: false, bowTie: true, blush: false,
+  },
+};
+
+async function build(key) {
+  const P = CHARACTERS[key];
+  const C = P.C;
+  const K = createKit(C);
+  const { B, bone, add, rigid, outline, disk, profile, sweep, chain } = K;
+  const mat = (color, name, glow = 0.12) => new THREE.MeshStandardMaterial({ color: new THREE.Color(color).multiplyScalar(0.85), emissive: color, emissiveIntensity: glow, roughness: 0.9, metalness: 0, name });
+  const OL = 0.0045;
+
+  // ---- Skeleton (T-pose) ----------------------------------------------------------------------
+  const HC = new THREE.Vector3(0, 1.0, 0);          // the centre of the head
+  const HR = { x: 0.165, y: 0.18, z: 0.155 };       // its radii: a big cartoon head
+  const SH = 0.765;                                 // the height of the arms
+  const ARM = { shoulder: 0.125, elbow: 0.265, wrist: 0.385 };
+  const LEG = { x: 0.064, hip: 0.43, knee: 0.245, ankle: 0.075, toes: [0.025, 0.075] };
+  bone('hips', null, 0, 0.47, 0);
+  bone('spine', B.hips, 0, 0.57, 0);
+  bone('chest', B.spine, 0, 0.67, 0);
+  bone('neck', B.chest, 0, 0.8, 0);
+  bone('head', B.neck, 0, 0.88, 0);
+  const KNUCKLE = ARM.wrist + 0.058;
+  const FINGER = {
+    Index: { z: 0.02, spread: 0.12, len: [0.02, 0.013, 0.011], r: 0.0082 },
+    Middle: { z: 0.0068, spread: 0.03, len: [0.022, 0.014, 0.012], r: 0.0085 },
+    Ring: { z: -0.0068, spread: -0.04, len: [0.02, 0.013, 0.011], r: 0.008 },
+    Little: { z: -0.019, spread: -0.12, len: [0.016, 0.011, 0.01], r: 0.0072 },
+  };
+  const digit = (s, at, dir, len) => {
+    const d = new THREE.Vector3(s * dir[0], dir[1], dir[2]).normalize();
+    const j = [new THREE.Vector3(s * at[0], at[1], at[2])];
+    for (const l of len) j.push(j[j.length - 1].clone().addScaledVector(d, l));
+    return { d, j };
+  };
+  const fingerAt = (s, F) => digit(s, [KNUCKLE, SH, F.z], [1, 0, F.spread], F.len);
+  const thumbAt = (s) => digit(s, [ARM.wrist + 0.016, SH - 0.004, 0.019], [0.55, -0.15, 0.8], [0.016, 0.013, 0.011]);
+  for (const [side, s] of [['left', 1], ['right', -1]]) {
+    bone(`${side}UpperArm`, B.chest, s * ARM.shoulder, SH, 0);
+    bone(`${side}LowerArm`, B[`${side}UpperArm`], s * ARM.elbow, SH, 0);
+    bone(`${side}Hand`, B[`${side}LowerArm`], s * ARM.wrist, SH, 0);
+    for (const [f, F] of Object.entries(FINGER)) {
+      const { j } = fingerAt(s, F);
+      bone(`${side}${f}Proximal`, B[`${side}Hand`], ...j[0].toArray());
+      bone(`${side}${f}Intermediate`, B[`${side}${f}Proximal`], ...j[1].toArray());
+      bone(`${side}${f}Distal`, B[`${side}${f}Intermediate`], ...j[2].toArray());
+    }
+    const { j: t } = thumbAt(s);
+    bone(`${side}ThumbMetacarpal`, B[`${side}Hand`], ...t[0].toArray());
+    bone(`${side}ThumbProximal`, B[`${side}ThumbMetacarpal`], ...t[1].toArray());
+    bone(`${side}ThumbDistal`, B[`${side}ThumbProximal`], ...t[2].toArray());
+    bone(`${side}UpperLeg`, B.hips, s * LEG.x, LEG.hip, 0);
+    bone(`${side}LowerLeg`, B[`${side}UpperLeg`], s * LEG.x, LEG.knee, 0);
+    bone(`${side}Foot`, B[`${side}LowerLeg`], s * LEG.x, LEG.ankle, 0);
+    bone(`${side}Toes`, B[`${side}Foot`], s * LEG.x, LEG.toes[0], LEG.toes[1]);
+  }
+  const HUMAN = Object.keys(B);
+  const springs = [];
+  if (P.hair === 'long') {
+    bone('hairBack0', B.head, 0, HC.y - 0.04, -0.15);
+    bone('hairBack1', B.hairBack0, 0, 0.8, -0.17);
+    bone('hairBack2', B.hairBack1, 0, 0.66, -0.16);
+    springs.push({ name: 'Hair', joints: ['hairBack0', 'hairBack1', 'hairBack2'], stiffness: 1.2, gravityPower: 0.4, dragForce: 0.45, hitRadius: 0.03 });
+  }
+
+  // ---- The head -------------------------------------------------------------------------------
+  const head = new THREE.SphereGeometry(1, 56, 40);
+  head.scale(HR.x, HR.y, HR.z); head.translate(HC.x, HC.y, HC.z);
+  const headW = rigid('head');
+  add('Head', head, mat(C.skin, 'Skin', 0.2), headW);
+  outline('HeadOutline', head, headW, OL);
+  // Ears: small flattened balls at the sides.
+  for (const s of [1, -1]) {
+    const ear = new THREE.SphereGeometry(1, 20, 14);
+    ear.scale(0.022, 0.034, 0.016); ear.translate(s * (HR.x - 0.004), HC.y - 0.025, -0.005);
+    add(`Ear${s}`, ear, mat(C.skinDeep, 'SkinDeep', 0.2), headW);
+  }
+
+  /** A point on the front of the head at (x, y), just proud of it. */
+  const onHead = (x, y, lift = 0.004) => {
+    const k = 1 - (x / HR.x) ** 2 - ((y - HC.y) / HR.y) ** 2;
+    return new THREE.Vector3(x, y, HC.z + HR.z * Math.sqrt(Math.max(0, k)) + lift);
+  };
+
+  // Eyes: big cartoon eyes, a white, an iris, a pupil and a glint. Blinks close them onto the lower
+  // lid; the happy eye is a closed smile, an upturned arc.
+  const EY = HC.y - 0.022; const EX = 0.06;
+  const EYE = { w: 0.033, h: 0.043 };
+  for (const s of [1, -1]) {
+    const white = ({ h = 1, dy = 0, arch = 0, w = 1, tilt = 0 } = {}) => (u, v) =>
+      onHead(s * (EX + u * EYE.w * w), EY + dy + v * EYE.h * h + arch * (1 - u * u) * 0.012 + tilt * s * u * 0.01, 0.003);
+    const shut = white({ h: 0.06, dy: -0.03 });
+    disk(C.sclera, 40, white(), {
+      blink: shut, ...(s === 1 ? { blinkLeft: shut } : {}),
+      happy: white({ h: 0.12, dy: -0.006, arch: 1.4 }),
+      surprised: white({ h: 1.12, w: 1.08 }),
+      sad: white({ h: 0.8, dy: -0.006, tilt: -1 }),
+      relaxed: white({ h: 0.55, dy: -0.012 }),
+      angry: white({ h: 0.75, dy: -0.004, tilt: 1.2 }),
+    });
+    const ring = (r, lift, color, { ox = 0, oy = 0 } = {}) => {
+      const at = ({ sx = 1, sy = 1, gx = 0, gy = 0, dy = 0 } = {}) => (u, v) =>
+        onHead(s * EX + ox * s + gx + u * r[0] * sx, EY + oy + gy + dy + v * r[1] * sy, lift);
+      const shutR = at({ sy: 0.04, dy: -0.03 - oy * 0.9 });
+      disk(color, 28, at(), {
+        blink: shutR, ...(s === 1 ? { blinkLeft: shutR } : {}),
+        happy: at({ sy: 0.03, dy: -0.004 - oy * 0.9, sx: 0.8 }),
+        surprised: at({ sx: 0.85, sy: 0.85 }),
+        relaxed: at({ sy: 0.55, dy: -0.01 }),
+        sad: at({ sy: 0.85, dy: -0.006 }),
+        angry: at({ sy: 0.75, dy: -0.003 }),
+        lookLeft: at({ gx: 0.011 }), lookRight: at({ gx: -0.011 }),
+        lookUp: at({ gy: 0.01 }), lookDown: at({ gy: -0.01 }),
+      }, 3);
+    };
+    ring([0.024, 0.03], 0.0045, C.iris);
+    ring([0.012, 0.015], 0.0055, C.pupil);
+    ring([0.0065, 0.0065], 0.0065, 0xffffff, { ox: -0.008, oy: 0.012 });
+    // Eyebrows: a soft arc above each eye.
+    const BY = EY + EYE.h + 0.022;
+    const brow = ({ dy = 0, tilt = 0, thick = 1 } = {}) => (u, v) =>
+      onHead(s * (EX + u * 0.032), BY + dy + (1 - u * u) * 0.008 + tilt * u * 0.012 + v * (P.beard ? 0.009 : 0.0045) * thick, 0.005);
+    disk(C.brow, 24, brow(), {
+      surprised: brow({ dy: 0.012 }), sad: brow({ tilt: -1, dy: 0.002 }), angry: brow({ tilt: 1.2, dy: -0.006 }),
+      happy: brow({ dy: 0.004 }),
+    });
+    if (P.blush) {
+      const cheek = (u, v) => onHead(s * (0.098 + u * 0.022), HC.y - 0.072 + v * 0.012, 0.0025);
+      disk(C.blush, 20, cheek, {});
+    }
+  }
+  // The nose: a small soft shadow.
+  disk(C.skinDeep, 20, (u, v) => onHead(u * 0.011, HC.y - 0.068 + v * 0.007, 0.004), {});
+  // The mouth: lips that open into each vowel, with the inside of the mouth behind them.
+  const MY = HC.y - (P.beard ? 0.112 : 0.104);
+  const smile = (w, h, curve, top = 0.3) => (u, v) => onHead(u * w, MY - curve * (1 - u * u) * 0.012 + (v < 0 ? v * h : v * h * top), 0.0045);
+  const MOUTH = {
+    base: smile(0.03, 0.005, 0.55, 0.8),
+    aa: smile(0.026, 0.03, 0.3, 0.4), ih: smile(0.03, 0.016, 0.4, 0.35), ou: smile(0.014, 0.02, 0.1, 0.7),
+    ee: smile(0.032, 0.013, 0.45, 0.3), oh: smile(0.018, 0.026, 0.15, 0.6),
+    happy: smile(0.036, 0.012, 0.9, 0.75), surprised: smile(0.014, 0.024, 0, 0.8),
+    sad: smile(0.024, 0.005, -0.6), relaxed: smile(0.03, 0.004, 0.5, 0.7), angry: smile(0.018, 0.005, -0.4),
+  };
+  disk(C.lips, 36, MOUTH.base, Object.fromEntries(Object.entries(MOUTH).filter(([k]) => k !== 'base')));
+  const inner = (w, h, curve, top = 0.3) => (u, v) => onHead(u * w * 0.8, MY - curve * (1 - 0.64 * u * u) * 0.012 + (v < 0 ? v * h * 0.7 : v * h * top * 0.6) + h * 0.05, 0.0055);
+  const closed = () => onHead(0, MY - 0.004, 0.0055);
+  disk(C.mouth, 28, closed, {
+    aa: inner(0.026, 0.03, 0.3, 0.4), ih: inner(0.03, 0.016, 0.4, 0.35), ou: inner(0.014, 0.02, 0.1, 0.7),
+    ee: inner(0.032, 0.013, 0.45, 0.3), oh: inner(0.018, 0.026, 0.15, 0.6), surprised: inner(0.014, 0.024, 0, 0.8),
+  });
+  K.face(headW);
+
+  // ---- Hair -----------------------------------------------------------------------------------
+  // A cap over the head: down to a hairline on the forehead at the front, lower at the sides and the
+  // back. a is the angle round the head (0 at the front), phi from the crown.
+  const cap = (scale, front, back, { bald = 0 } = {}) => {
+    const pos = []; const index = []; const rows = 30; const cols = 64;
+    for (let r = 0; r <= rows; r++) {
+      for (let c = 0; c <= cols; c++) {
+        const a = (c / cols) * Math.PI * 2;
+        const lim = front + (back - front) * smooth(0.2, 1, (1 - Math.cos(a)) / 2);
+        const phi = bald + (r / rows) * (lim - bald);
+        pos.push(HC.x + Math.sin(phi) * Math.sin(a) * HR.x * scale, HC.y + Math.cos(phi) * HR.y * scale, HC.z + Math.sin(phi) * Math.cos(a) * HR.z * scale);
+      }
+    }
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const a = r * (cols + 1) + c; const b = a + cols + 1; index.push(a, b, a + 1, b, b + 1, a + 1); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(index); g.computeVertexNormals();
+    return g;
+  };
+  const hairMat = mat(C.hair, 'Hair', 0.18);
+  if (P.hair === 'long') {
+    // The cap, with a soft fringe swept to one side over the forehead.
+    const top = cap(1.075, 0.62, 1.85);
+    add('Hair', top, hairMat, headW);
+    outline('HairOutline', top, headW, OL);
+    const fringe = [];
+    for (const [x0, len, bend] of [[-0.1, 0.08, 0.03], [-0.05, 0.095, 0.035], [0.0, 0.1, 0.03], [0.05, 0.09, 0.02], [0.1, 0.075, 0.01]]) {
+      const y0 = HC.y + 0.14; const p0 = onHead(x0 * 0.9, y0, 0.012); const p1 = onHead(x0 + bend * 0.5, y0 - len * 0.55, 0.014); const p2 = onHead(x0 + bend, y0 - len, 0.008);
+      fringe.push(sweep([p0.toArray(), p1.toArray(), p2.toArray()], profile([[0, 0.012, 0.03], [0.6, 0.01, 0.024], [1, 0.002, 0.006]]), { ref: [0, 0, 1], rows: 16, cols: 12, caps: [0.6, 0.4] }));
+    }
+    const fr = mergeGeometries(fringe);
+    add('Fringe', fr, hairMat, headW);
+    // Locks at the sides that frame the face, down to the chin.
+    for (const s of [1, -1]) {
+      const lock = sweep([[s * 0.15, HC.y + 0.06, 0.03], [s * 0.168, HC.y - 0.06, 0.03], [s * 0.16, HC.y - 0.17, 0.02], [s * 0.15, HC.y - 0.2, 0.015]],
+        profile([[0, 0.02, 0.016], [0.6, 0.018, 0.012], [1, 0.006, 0.004]]), { ref: [0, 0, 1], rows: 24, cols: 14, caps: [0.6, 0.6] });
+      add(`Lock${s}`, lock, hairMat, headW);
+      outline(`Lock${s}Outline`, lock, headW, OL * 0.8);
+    }
+    // Long hair down the back, swaying on its spring bones.
+    const backW = chain([['head', [0, HC.y + 0.1, -0.12]], ['hairBack0', [0, HC.y - 0.04, -0.15]], ['hairBack1', [0, 0.8, -0.17]], ['hairBack2', [0, 0.66, -0.16]], [null, [0, 0.57, -0.15]]], 0.05);
+    const back = sweep([[0, HC.y + 0.12, -0.1], [0, HC.y - 0.04, -0.16], [0, 0.8, -0.175], [0, 0.66, -0.165], [0, 0.57, -0.15]],
+      profile([[0, 0.15, 0.06], [0.3, 0.16, 0.05], [0.7, 0.13, 0.035], [1, 0.06, 0.012]]), { ref: [1, 0, 0], rows: 40, cols: 28, caps: [0.5, 0.5] });
+    add('HairBack', back, mat(C.hairDeep, 'HairDeep', 0.18), backW);
+    outline('HairBackOutline', back, backW, OL);
+    // A hair clip, light blue, above the left temple.
+    const clip = new THREE.SphereGeometry(1, 20, 14); clip.scale(0.022, 0.014, 0.01); clip.rotateZ(0.5);
+    clip.translate(0.115, HC.y + 0.115, 0.1);
+    add('Clip', clip, mat(C.clip, 'Clip', 0.4), headW);
+  } else {
+    // A bald crown with fluffy white tufts at the sides and the back.
+    const tufts = [];
+    for (const [x, y, z, r] of [[0.16, HC.y + 0.02, -0.02, 0.06], [-0.16, HC.y + 0.02, -0.02, 0.06], [0.13, HC.y + 0.06, -0.09, 0.055], [-0.13, HC.y + 0.06, -0.09, 0.055], [0, HC.y + 0.04, -0.15, 0.065], [0.07, HC.y + 0.08, -0.13, 0.055], [-0.07, HC.y + 0.08, -0.13, 0.055], [0.17, HC.y - 0.04, -0.05, 0.045], [-0.17, HC.y - 0.04, -0.05, 0.045]]) {
+      const t = new THREE.SphereGeometry(1, 18, 12); t.scale(r, r * 0.9, r * 0.85); t.translate(x, y, z); tufts.push(t);
+    }
+    const tg = mergeGeometries(tufts.map((g) => { g.deleteAttribute('uv'); return g; }));
+    add('Tufts', tg, hairMat, headW);
+    outline('TuftsOutline', tg, headW, OL);
+    // A bushy white moustache.
+    const mo = [];
+    for (const s of [1, -1]) { const m = new THREE.SphereGeometry(1, 20, 14); m.scale(0.034, 0.016, 0.014); m.rotateZ(s * -0.25); m.translate(s * 0.026, HC.y - 0.087, 0); const p = onHead(s * 0.026, HC.y - 0.087, 0.004); m.translate(0, 0, p.z); mo.push(m); }
+    const mg = mergeGeometries(mo);
+    add('Moustache', mg, hairMat, headW);
+    outline('MoustacheOutline', mg, headW, OL * 0.8);
+  }
+  if (P.glasses) {
+    // Round glasses: two rims, a bridge and the arms back to the ears.
+    const parts = [];
+    for (const s of [1, -1]) {
+      const c = onHead(s * EX, EY, 0.016);
+      const rim = new THREE.TorusGeometry(0.036, 0.0035, 10, 40); rim.translate(c.x, c.y, c.z); parts.push(rim);
+      parts.push(sweep([[s * (EX + 0.035), EY + 0.004, c.z - 0.004], [s * (HR.x + 0.006), EY + 0.006, 0.02], [s * (HR.x + 0.004), EY - 0.004, -0.03]], profile([[0, 0.003, 0.003], [1, 0.003, 0.003]]), { rows: 12, cols: 8 }));
+    }
+    const b0 = onHead(0.026, EY + 0.01, 0.018); const b1 = onHead(0, EY + 0.016, 0.02);
+    parts.push(sweep([[b0.x, b0.y, b0.z], [0, b1.y, b1.z], [-b0.x, b0.y, b0.z]], profile([[0, 0.003, 0.003], [1, 0.003, 0.003]]), { rows: 12, cols: 8 }));
+    const gg = mergeGeometries(parts.map((g) => { if (g.attributes.uv) g.deleteAttribute('uv'); if (g.attributes.normal && !g.index) g.computeVertexNormals(); return g; }));
+    add('Glasses', gg, mat(C.glasses, 'Glasses', 0.1), headW);
+  }
+
+  // ---- Neck and body --------------------------------------------------------------------------
+  const neckW = chain([['chest', [0, 0.76, 0]], ['neck', [0, 0.8, 0]], ['head', [0, 0.88, 0]], [null, [0, 0.92, 0]]], 0.03);
+  add('Neck', sweep([[0, 0.76, 0], [0, 0.84, 0], [0, 0.9, 0]], profile([[0, 0.036, 0.034], [1, 0.034, 0.032]]), { rows: 12, cols: 20 }), mat(C.skin, 'Skin', 0.2), neckW);
+  const bodyW = chain([['hips', [0, 0.42, 0]], ['spine', [0, 0.57, 0]], ['chest', [0, 0.67, 0]], ['neck', [0, 0.8, 0]], [null, [0, 0.83, 0]]], 0.05);
+  const torso = sweep([[0, 0.42, 0], [0, 0.52, 0], [0, 0.63, 0], [0, 0.74, 0], [0, 0.82, 0]],
+    profile([[0, 0.11, 0.08], [0.3, 0.098, 0.072], [0.62, 0.112, 0.078], [0.85, 0.118, 0.078], [1, 0.05, 0.04]]), { ref: [1, 0, 0], rows: 40, cols: 32, caps: [0.6, 0.5] });
+  add('Torso', torso, mat(C.top, 'Top'), bodyW);
+  outline('TorsoOutline', torso, bodyW, OL);
+  // The front of the torso at height y, for what is worn on it.
+  const torsoR = profile([[0, 0.11, 0.08], [0.3, 0.098, 0.072], [0.62, 0.112, 0.078], [0.85, 0.118, 0.078], [1, 0.05, 0.04]]);
+  const onChest = (x, y, lift = 0.003) => { const [ru, rw] = torsoR(Math.min(1, Math.max(0, (y - 0.42) / 0.4))); return new THREE.Vector3(x, y, rw * Math.sqrt(Math.max(0, 1 - (x / ru) ** 2)) + lift); };
+  if (P.bowTie) {
+    // A white shirt front in the jacket's V, and a red bow tie at the collar.
+    const shirt = (u, v) => { const y = 0.79 - (1 - v) * 0.5 * 0.16; const half = 0.045 * ((y - 0.63) / 0.16); return onChest(u * Math.max(0.002, half), y, 0.004); };
+    K.patch('Shirt', C.collar, 24, shirt, bodyW);
+    // The jacket's lapels, a shade darker, along each side of the V.
+    for (const s of [1, -1]) {
+      const lapel = (u, v) => { const y = 0.79 - (1 - v) * 0.5 * 0.16; const half = 0.045 * ((y - 0.63) / 0.16); const x = half + (u + 1) / 2 * (0.012 + 0.02 * ((y - 0.63) / 0.16)); return onChest(s * x, y, 0.0045); };
+      K.patch(`Lapel${s}`, C.lapel, 16, lapel, bodyW);
+    }
+    const tie = [];
+    for (const s of [1, -1]) { const w = new THREE.ConeGeometry(0.016, 0.03, 16); w.rotateZ(s * Math.PI / 2); w.translate(s * 0.016, 0.79, onChest(0, 0.79).z + 0.012); tie.push(w); }
+    const knot = new THREE.SphereGeometry(0.008, 12, 10); knot.translate(0, 0.79, onChest(0, 0.79).z + 0.014); tie.push(knot);
+    add('BowTie', mergeGeometries(tie.map((g) => { g.deleteAttribute('uv'); return g.index ? g : g; }).map((g) => (g.index ? g.toNonIndexed() : g))), mat(C.bowTie, 'BowTie', 0.2), rigid('chest'));
+  } else {
+    // A white sailor-style collar.
+    const collar = (u, v) => {
+      const top = 0.808 - 0.012 * u * u;                        // along the neckline
+      const bottom = 0.758 + 0.03 * (1 - Math.abs(u)) ** 2;     // two flaps, with a notch in the middle
+      return onChest(u * 0.078, top + (bottom - top) * (1 - v) / 2, 0.004);
+    };
+    K.patch('Collar', C.collar, 28, collar, bodyW);
+  }
+  if (P.skirt) {
+    const skirtW = (p) => [['hips', 1]];
+    const skirt = sweep([[0, 0.53, 0], [0, 0.45, 0], [0, 0.36, 0]], profile([[0, 0.1, 0.076], [0.4, 0.14, 0.11], [1, 0.19, 0.16]]), { ref: [1, 0, 0], rows: 20, cols: 40, caps: [0, 0] });
+    add('Skirt', skirt, mat(C.skirt, 'Skirt'), skirtW);
+    outline('SkirtOutline', skirt, skirtW, OL);
+  }
+  // The faces are skinned to the head, drawn before the hair so the fringe sits on top.
+
+  // ---- Arms, hands, legs and feet ---------------------------------------------------------------
+  for (const [side, s] of [['left', 1], ['right', -1]]) {
+    const X = (x) => s * x;
+    const armW = chain([['chest', [X(0.06), SH, 0]], [`${side}UpperArm`, [X(ARM.shoulder), SH, 0]], [`${side}LowerArm`, [X(ARM.elbow), SH, 0]], [`${side}Hand`, [X(ARM.wrist), SH, 0]], [null, [X(ARM.wrist + 0.01), SH, 0]]], 0.03);
+    const sleeve = sweep([[X(0.07), SH, 0], [X(ARM.shoulder), SH, 0], [X(ARM.elbow), SH, 0], [X(ARM.wrist - 0.006), SH, 0]],
+      profile([[0, 0.044, 0.042], [0.3, 0.038, 0.036], [0.6, 0.032, 0.031], [1, 0.03, 0.029]]), { rows: 40, cols: 20, caps: [1, 0.3] });
+    add(`${side}Sleeve`, sleeve, mat(C.top, 'Top'), armW);
+    outline(`${side}SleeveOutline`, sleeve, armW, OL);
+    const cuffW = chain([[`${side}LowerArm`, [X(ARM.wrist - 0.03), SH, 0]], [`${side}Hand`, [X(ARM.wrist), SH, 0]], [null, [X(ARM.wrist + 0.01), SH, 0]]], 0.012);
+    add(`${side}Cuff`, sweep([[X(ARM.wrist - 0.016), SH, 0], [X(ARM.wrist - 0.002), SH, 0]], profile([[0, 0.032, 0.031], [1, 0.033, 0.032]]), { rows: 6, cols: 20, caps: [0.2, 0.2] }), mat(C.collar, 'Cuff', 0.3), cuffW);
+    // The hand: a palm, four fingers and a thumb, in skin.
+    const parts = [K.skin(sweep([[X(ARM.wrist - 0.01), SH, 0], [X(KNUCKLE + 0.003), SH, 0]], profile([[0, 0.021, 0.013], [0.5, 0.03, 0.015], [1, 0.029, 0.013]]), { rows: 20, cols: 20, caps: [0.6, 0.6] }), rigid(`${side}Hand`))];
+    for (const [f, F] of Object.entries(FINGER)) {
+      const { d, j } = fingerAt(s, F);
+      const start = j[0].clone().addScaledVector(d, -0.014);
+      const g = sweep([start, ...j].map((v) => v.toArray()), profile([[0, F.r * 1.05, F.r], [0.5, F.r, F.r * 0.95], [1, F.r * 0.9, F.r * 0.85]]), { rows: 22, cols: 12, caps: [0.5, 1] });
+      parts.push(K.skin(g, chain([[`${side}Hand`, start.toArray()], [`${side}${f}Proximal`, j[0].toArray()], [`${side}${f}Intermediate`, j[1].toArray()], [`${side}${f}Distal`, j[2].toArray()], [null, j[3].toArray()]], 0.006)));
+    }
+    {
+      const { d, j } = thumbAt(s);
+      const start = j[0].clone().addScaledVector(d, -0.012);
+      const g = sweep([start, ...j].map((v) => v.toArray()), profile([[0, 0.011, 0.011], [0.5, 0.0095, 0.0095], [1, 0.0088, 0.0085]]), { ref: [0, 1, 0], rows: 22, cols: 12, caps: [0.6, 1] });
+      parts.push(K.skin(g, chain([[`${side}Hand`, start.toArray()], [`${side}ThumbMetacarpal`, j[0].toArray()], [`${side}ThumbProximal`, j[1].toArray()], [`${side}ThumbDistal`, j[2].toArray()], [null, j[3].toArray()]], 0.006)));
+    }
+    const hand = mergeGeometries(parts);
+    add(`${side}Hand`, hand, mat(C.skin, 'Skin', 0.2), null);
+    outline(`${side}HandOutline`, hand, null, OL * 0.6);
+    // The leg, in trousers or leggings, into the shoe.
+    const lx = X(LEG.x);
+    const top = [lx, LEG.hip + 0.07, 0]; const end = [lx, 0.06, 0];
+    const legW = chain([['hips', top], [`${side}UpperLeg`, [lx, LEG.hip, 0]], [`${side}LowerLeg`, [lx, LEG.knee, 0]], [`${side}Foot`, [lx, LEG.ankle, 0]], [null, end]], 0.035);
+    const leg = sweep([top, [lx, LEG.hip, 0], [lx, LEG.knee, 0], [lx, LEG.ankle, 0], end], profile([[0, 0.05, 0.05], [0.3, 0.045, 0.045], [0.6, 0.036, 0.036], [1, 0.03, 0.03]]), { rows: 40, cols: 20, caps: [1, 0.6] });
+    add(`${side}Leg`, leg, mat(C.legs, 'Legs'), legW);
+    outline(`${side}LegOutline`, leg, legW, OL);
+    const footW = chain([[`${side}Foot`, [lx, 0.05, -0.04]], [`${side}Toes`, [lx, LEG.toes[0], LEG.toes[1]]], [null, [lx, 0.03, 0.14]]], 0.03);
+    const shoe = sweep([[lx, 0.04, -0.05], [lx, 0.045, 0.0], [X(LEG.x + 0.004), 0.04, 0.07], [X(LEG.x + 0.006), 0.035, 0.12]],
+      profile([[0, 0.036, 0.034], [0.3, 0.04, 0.04], [0.7, 0.044, 0.036], [1, 0.042, 0.032]]), { ref: [1, 0, 0], rows: 32, cols: 24, caps: [1, 1], clampY: 0.003 });
+    add(`${side}Shoe`, shoe, mat(C.shoes, 'Shoes', P.hair === 'long' ? 0.3 : 0.1), footW);
+    outline(`${side}ShoeOutline`, shoe, footW, OL);
+  }
+
+  const size = await K.writeVrm(path.join(MODELS, P.file), {
+    human: HUMAN,
+    springs,
+    faceCenter: HC.y - 0.02,
+    meta: {
+      name: P.name,
+      authors: ['Drupal Avatar module contributors'],
+      copyrightInformation: `${P.name}, an original character of the Drupal Avatar module, licensed under the GPL.`,
+    },
+  });
+  console.log(`Wrote models/${P.file} (${(size / 1024).toFixed(0)} KB): ${K.meshes.length} meshes, ${HUMAN.length} humanoid bones, expressions ${EXPRESSIONS.length}`);
+}
+
+const which = process.argv.slice(2);
+for (const key of (which.length ? which : Object.keys(CHARACTERS))) {
+  if (!CHARACTERS[key]) throw new Error(`No character ${key}: ${Object.keys(CHARACTERS).join(', ')}`);
+  await build(key);
+}

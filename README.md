@@ -6,16 +6,21 @@ Talking avatars that site builders manage: a 3D character with a voice, ears
 and eyes, that remembers the people it knows. Place one with the **Avatar**
 block, or open its own page at `/avatar/{id}`.
 
-The module comes with the **Druplicon**, the Drupal drop, built in code
-(`tools/build-druplicon.mjs`), and with a **scripted mind** that answers from
-keywords you write, so an avatar works with no AI at all. The
+The module comes with three avatars, built in code: the **Druplicon**, the
+Drupal drop (`tools/build-druplicon.mjs`), **Cora**, a friendly guide in
+blues, and **Professor Sage**, a kindly old professor who knows a little about
+everything (`tools/build-character.mjs`). It also comes with a **scripted
+mind** that answers from keywords you write, so an avatar works with no AI at
+all.
+
+![Cora](images/cora-face.png) ![Professor Sage](images/sage-face.png) The
 [AI Avatar](https://www.drupal.org/project/ai_avatar) module gives an avatar a
 Drupal AI mind, ears and voice, and eyes that can see a camera picture.
 
 ## Features
 
-- **Avatars as configuration**: name, persona, greeting, model (the Druplicon
-  or any VRM 1.0 file), picture, voice, abilities and mind, at
+- **Avatars as configuration**: name, persona, greeting, model (the Druplicon,
+  Cora, Professor Sage or any VRM 1.0 file), picture, voice, abilities and mind, at
   *Administration » Structure » Avatars*. Recipes can change them with the
   `setAbilities`, `setPeopleSettings`, `setVoice` and `setMind` config actions.
 - **A 3D stage**: three.js and three-vrm, idle breathing, blinking, a mouth
@@ -141,7 +146,12 @@ remembers about them.
   CI runs them on a fresh Drupal CMS.
 - The Druplicon: `npm install && npm run build:druplicon` writes
   `models/druplicon.vrm`.
-- Its pictures, `images/druplicon.png` (waving) and `images/druplicon-face.png`
+- Cora and Professor Sage: `npm run build:characters` writes `models/cora.vrm`
+  and `models/sage.vrm`, from `tools/build-character.mjs` and the pieces it
+  shares in `tools/character-kit.mjs` (a skeleton on VRM humanoid bones,
+  tubes, outlines, a face with the expressions, the VRM export). Add a
+  character there, then its keyword to `AvatarInterface::CHARACTERS`.
+- Their pictures, `images/<keyword>.png` (waving) and `images/<keyword>-face.png`
   (for small spots such as a chat header), are rendered from that model on the
   module's own 3D stage, with a transparent background.
 

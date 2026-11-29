@@ -6,6 +6,7 @@ namespace Drupal\Tests\avatar\Kernel;
 
 use Drupal\avatar\AvatarTurn;
 use Drupal\avatar\Entity\Avatar;
+use Drupal\avatar\Entity\AvatarInterface;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\KernelTests\KernelTestBase;
@@ -124,6 +125,37 @@ final class AvatarTest extends KernelTestBase {
     // An empty picture is the Druplicon again.
     $avatar->set('picture', '');
     $this->assertSame('druplicon', $avatar->getPicture());
+  }
+
+  /**
+   * Cora and Professor Sage come with the module, with models and pictures.
+   */
+  public function testCharacters(): void {
+    $builder = \Drupal::service('avatar.builder');
+    $module = \Drupal::service('extension.list.module')->getPath('avatar');
+    $this->assertSame(['druplicon', 'cora', 'sage'], array_keys(AvatarInterface::CHARACTERS));
+    foreach (array_keys(AvatarInterface::CHARACTERS) as $keyword) {
+      $this->assertFileExists("$module/models/$keyword.vrm");
+      $this->assertFileExists("$module/images/$keyword.png");
+      $this->assertFileExists("$module/images/$keyword-face.png");
+    }
+    foreach (['cora' => 'Cora', 'sage' => 'Professor Sage'] as $id => $label) {
+      $avatar = Avatar::load($id);
+      $this->assertNotNull($avatar, "$label comes with the module.");
+      $this->assertSame($label, $avatar->label());
+      $this->assertSame($id, $avatar->getModel());
+      $this->assertStringEndsWith("$module/images/$id.png", $builder->pictureUrl($avatar));
+      $this->assertStringEndsWith("$module/images/$id-face.png", $builder->pictureUrl($avatar, NULL, TRUE));
+      $build = $builder->build($avatar);
+      $settings = $build['#attached']['drupalSettings']['avatar']['avatars'][$id];
+      $this->assertStringEndsWith("/models/$id.vrm", $settings['model']);
+    }
+
+    // Another avatar may use one of them.
+    $druplicon = Avatar::load('druplicon');
+    $druplicon->set('model', 'sage');
+    $druplicon->set('picture', 'cora');
+    $this->assertStringEndsWith("$module/images/cora-face.png", $builder->pictureUrl($druplicon, NULL, TRUE));
   }
 
   /**

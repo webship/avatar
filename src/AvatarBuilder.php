@@ -186,17 +186,18 @@ class AvatarBuilder {
    * @param string|null $base
    *   The module's base path, when the caller has it.
    * @param bool $small
-   *   TRUE for a small spot (a button, a chat header): the Druplicon's face
-   *   instead of all of it. Other pictures are the same either way.
+   *   TRUE for a small spot (a button, a chat header): the face of an avatar
+   *   that comes with the module instead of all of it. Other pictures are
+   *   the same either way.
    *
    * @return string
    *   The address.
    */
   public function pictureUrl(AvatarInterface $avatar, ?string $base = NULL, bool $small = FALSE): string {
     $picture = $avatar->getPicture();
-    if ($picture === 'druplicon') {
+    if (isset(AvatarInterface::CHARACTERS[$picture])) {
       $base ??= base_path() . $this->extensionPathResolver->getPath('module', 'avatar');
-      return $base . ($small ? '/images/druplicon-face.png' : '/images/druplicon.png');
+      return $base . '/images/' . $picture . ($small ? '-face.png' : '.png');
     }
     if (str_contains($picture, '://') && !UrlHelper::isExternal($picture)) {
       return $this->fileUrlGenerator->generateString($picture);
@@ -209,8 +210,8 @@ class AvatarBuilder {
    */
   protected function modelUrl(AvatarInterface $avatar, string $base): string {
     $model = $avatar->getModel();
-    if ($model === 'druplicon') {
-      return $base . '/models/druplicon.vrm';
+    if (isset(AvatarInterface::CHARACTERS[$model])) {
+      return $base . '/models/' . $model . '.vrm';
     }
     if (str_contains($model, '://') && !UrlHelper::isExternal($model)) {
       return $this->fileUrlGenerator->generateString($model);

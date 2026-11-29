@@ -5,11 +5,13 @@ install:
   - avatar
 config:
   strict: false
-  # A recipe installs a module's simple configuration only; the Druplicon is
-  # a config entity, so it is imported by name.
+  # A recipe installs a module's simple configuration only; the avatars are
+  # config entities, so they are imported by name.
   import:
     avatar:
       - avatar.avatar.druplicon
+      - avatar.avatar.cora
+      - avatar.avatar.sage
   actions:
     avatar.avatar.druplicon:
       setAbilities:

@@ -12,6 +12,18 @@ use Drupal\Core\Config\Entity\ConfigEntityInterface;
 interface AvatarInterface extends ConfigEntityInterface {
 
   /**
+   * The avatars that come with the module: their keyword and name.
+   *
+   * A model or picture set to one of these keywords is the module's own
+   * models/<keyword>.vrm, images/<keyword>.png and images/<keyword>-face.png.
+   */
+  const CHARACTERS = [
+    'druplicon' => 'Druplicon',
+    'cora' => 'Cora',
+    'sage' => 'Professor Sage',
+  ];
+
+  /**
    * What a new avatar may do before a site builder changes anything.
    *
    * The microphone, keep listening and the cameras are off: a person turns

@@ -87,7 +87,7 @@ class AvatarForm extends EntityForm {
     $form['model'] = [
       '#type' => 'textfield',
       '#title' => $this->t('Model'),
-      '#description' => $this->t('<code>druplicon</code> for the Druplicon that comes with the module, or the address of a VRM 1.0 file: <code>public://avatars/guide.vrm</code>, <code>/sites/default/files/guide.vrm</code> or an https address. Use a model whose license lets you show it.'),
+      '#description' => $this->t('One that comes with the module: @characters. Or the address of a VRM 1.0 file: <code>public://avatars/guide.vrm</code>, <code>/sites/default/files/guide.vrm</code> or an https address. Use a model whose license lets you show it.', ['@characters' => $this->characterList()]),
       '#default_value' => $avatar->getModel(),
       '#required' => TRUE,
       '#maxlength' => 512,
@@ -95,7 +95,7 @@ class AvatarForm extends EntityForm {
     $form['picture'] = [
       '#type' => 'textfield',
       '#title' => $this->t('Picture'),
-      '#description' => $this->t('<code>druplicon</code> for the picture of the Druplicon that comes with the module, or the address of a square image: <code>public://avatars/guide.png</code>, <code>/sites/default/files/guide.png</code> or an https address. It shows beside the chat, and in place of the avatar where a browser cannot draw in 3D.'),
+      '#description' => $this->t('The picture of one that comes with the module: @characters. Or the address of a square image: <code>public://avatars/guide.png</code>, <code>/sites/default/files/guide.png</code> or an https address. It shows beside the chat, and in place of the avatar where a browser cannot draw in 3D.', ['@characters' => $this->characterList()]),
       '#default_value' => $avatar->getPicture(),
       '#required' => TRUE,
       '#maxlength' => 512,
@@ -304,20 +304,20 @@ class AvatarForm extends EntityForm {
   public function validateForm(array &$form, FormStateInterface $form_state): void {
     parent::validateForm($form, $form_state);
     $model = trim((string) $form_state->getValue('model'));
-    if ($model !== 'druplicon') {
+    if (!isset(AvatarInterface::CHARACTERS[$model])) {
       $path = parse_url($model, PHP_URL_PATH) ?: $model;
       if (!preg_match('/\.(vrm|glb)$/i', $path)) {
-        $form_state->setErrorByName('model', $this->t('The model is <code>druplicon</code> or the address of a .vrm or .glb file.'));
+        $form_state->setErrorByName('model', $this->t('The model is one that comes with the module (@characters) or the address of a .vrm or .glb file.', ['@characters' => $this->characterList()]));
       }
       elseif (UrlHelper::isExternal($model) && !str_starts_with($model, 'https://')) {
         $form_state->setErrorByName('model', $this->t('A model on another site needs an https address.'));
       }
     }
     $picture = trim((string) $form_state->getValue('picture'));
-    if ($picture !== 'druplicon') {
+    if (!isset(AvatarInterface::CHARACTERS[$picture])) {
       $path = parse_url($picture, PHP_URL_PATH) ?: $picture;
       if (!preg_match('/\.(png|jpe?g|gif|webp|svg)$/i', $path)) {
-        $form_state->setErrorByName('picture', $this->t('The picture is <code>druplicon</code> or the address of a .png, .jpg, .gif, .webp or .svg file.'));
+        $form_state->setErrorByName('picture', $this->t('The picture is one that comes with the module (@characters) or the address of a .png, .jpg, .gif, .webp or .svg file.', ['@characters' => $this->characterList()]));
       }
       elseif (UrlHelper::isExternal($picture) && !str_starts_with($picture, 'https://')) {
         $form_state->setErrorByName('picture', $this->t('A picture on another site needs an https address.'));
@@ -402,6 +402,17 @@ class AvatarForm extends EntityForm {
       : $this->t('The avatar %label is saved.', ['%label' => $this->entity->label()]));
     $form_state->setRedirectUrl($this->entity->toUrl('collection'));
     return $result;
+  }
+
+  /**
+   * The keywords of the avatars that come with the module, with their names.
+   */
+  protected function characterList(): string {
+    $items = [];
+    foreach (AvatarInterface::CHARACTERS as $keyword => $name) {
+      $items[] = $keyword . ' (' . $name . ')';
+    }
+    return implode(', ', $items);
   }
 
 }
