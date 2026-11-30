@@ -24,6 +24,7 @@ interface AvatarInterface extends ConfigEntityInterface {
     'explainer' => 'The Explainer',
     'coach' => 'Coach',
     'nurse' => 'Nurse',
+    'inspector' => 'Inspector',
   ];
 
   /**

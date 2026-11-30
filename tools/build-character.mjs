@@ -63,6 +63,18 @@ const CHARACTERS = {
     hair: 'long', glasses: false, beard: false, skirt: false, bowTie: false, blush: true,
     cap: 'nurse', eyeScale: 1.12, smile: 1.4,
   },
+  inspector: {
+    name: 'Inspector',
+    file: 'inspector.vrm',
+    // A curious QA inspector: a tan trench coat, a brown detective hat with a dark band, and a big
+    // magnifying glass, the tool he tests with.
+    C: { skin: 0xf1c7a7, skinDeep: 0xd8a585, blush: 0xeaa59a, hair: 0x3b2a20, hairDeep: 0x24180f, clip: 0,
+      top: 0xc8a26b, collar: 0xffffff, lapel: 0xa5814f, skirt: 0xc8a26b, legs: 0x3a3f4a, shoes: 0x4a2f1f,
+      iris: 0x2f5d8a, pupil: 0x0b1f33, sclera: 0xffffff, brow: 0x24180f, lips: 0xc47f70, mouth: 0x4a1d1f,
+      outline: 0x22252e, cap: 0x6b4f3a, tassel: 0x2e2018, button: 0x5a3a24 },
+    hair: 'tufts', glasses: false, beard: false, moustache: false, skirt: true, bowTie: false, shirt: true, blush: true,
+    cap: 'detective', magnifier: true, eyeScale: 1.15, smile: 1.3,
+  },
   sage: {
     name: 'Professor Sage',
     file: 'sage.vrm',
@@ -391,6 +403,24 @@ async function build(key) {
     add('CapButton', button, mat(C.tassel || C.cap, 'CapButton', 0.2), hatW);
   }
 
+  if (CAP_STYLE === 'detective') {
+    // A detective's hat: a pinched crown, a wide brim all round and a dark band.
+    const hatW = rigid('hat');
+    const felt = mat(C.cap, 'Cap', 0.1);
+    const crown = new THREE.CylinderGeometry(HR.x * 0.8, HR.x * 0.98, 0.11, 40, 1, false);
+    crown.translate(0, CAP.y + 0.015, -0.004);
+    const top = new THREE.SphereGeometry(1, 40, 12, 0, Math.PI * 2, 0, Math.PI / 2);
+    top.scale(HR.x * 0.8, 0.018, HR.z * 0.78); top.translate(0, CAP.y + 0.07, -0.004);
+    const brim = new THREE.CylinderGeometry(HR.x * 1.6, HR.x * 1.6, 0.01, 48, 1, false);
+    brim.scale(1, 1, 0.92); brim.translate(0, CAP.y - 0.04, 0.004);
+    const hatGeo = mergeGeometries([crown, top, brim].map((g) => { if (g.attributes.uv) g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; }));
+    hatGeo.computeVertexNormals();
+    add('Cap', hatGeo, felt, hatW);
+    const band = new THREE.CylinderGeometry(HR.x * 0.985, HR.x * 0.985, 0.026, 40, 1, true);
+    band.translate(0, CAP.y - 0.02, -0.004);
+    add('CapBand', band, mat(C.tassel, 'CapBand', 0.2), hatW);
+  }
+
   if (CAP_STYLE === 'nurse') {
     // A nurse's cap: a short white band over the front of the head, folded up, with a red cross.
     const hatW = rigid('hat');
@@ -524,6 +554,22 @@ async function build(key) {
     }
     const hand = mergeGeometries(parts);
     add(`${side}Hand`, hand, mat(C.skin, 'Skin', 0.2), null);
+    if (P.magnifier && side === 'right') {
+      // A magnifying glass in the right hand: a handle past the fingers, a ring and a lens that
+      // face the front, the tool the character tests with.
+      const handW = rigid('rightHand');
+      const handle = new THREE.CylinderGeometry(0.009, 0.011, 0.075, 16);
+      handle.rotateZ(Math.PI / 2); handle.translate(X(KNUCKLE + 0.045), SH, 0.01);
+      add('MagnifierHandle', handle, mat(C.button || 0x3b271a, 'MagnifierHandle', 0.3), handW);
+      const ring = new THREE.TorusGeometry(0.045, 0.007, 12, 40);
+      ring.translate(X(KNUCKLE + 0.13), SH, 0.01);
+      add('MagnifierRing', ring, mat(C.tassel, 'MagnifierRing', 0.6), handW);
+      const lens = new THREE.CircleGeometry(0.043, 40);
+      lens.translate(X(KNUCKLE + 0.13), SH, 0.012);
+      const glass = mat(0xbfe3ff, 'MagnifierLens', 0.05);
+      glass.transparent = true; glass.opacity = 0.45;
+      add('MagnifierLens', lens, glass, handW);
+    }
     outline(`${side}HandOutline`, hand, null, OL * 0.6);
     // The leg, in trousers or leggings, into the shoe.
     const lx = X(LEG.x);
