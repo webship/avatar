@@ -107,6 +107,7 @@ class AvatarBuilder {
                 'picture' => $this->pictureUrl($avatar, $base),
                 'icon' => $this->pictureUrl($avatar, $base, TRUE),
                 'voice' => $avatar->getVoice(),
+                'look' => $avatar->getLook(),
                 'abilities' => $abilities,
                 'talkUrl' => $talk_url->getGeneratedUrl(),
                 'tokenUrl' => $token_url->getGeneratedUrl(),

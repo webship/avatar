@@ -62,6 +62,7 @@ use Drupal\Core\StringTranslation\TranslatableMarkup;
     'model',
     'picture',
     'voice',
+    'look',
     'abilities',
     'people',
     'knowledge',
@@ -110,6 +111,11 @@ class Avatar extends ConfigEntityBase implements AvatarInterface {
    * The voice settings.
    */
   protected array $voice = [];
+
+  /**
+   * The look: the size of the stage and the colors of parts.
+   */
+  protected array $look = [];
 
   /**
    * The abilities.
@@ -277,6 +283,36 @@ class Avatar extends ConfigEntityBase implements AvatarInterface {
   public function setPeopleSettings(array $people): static {
     $this->people = array_intersect_key($people, self::DEFAULT_PEOPLE) + $this->people;
     return $this;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  #[ActionMethod(adminLabel: new TranslatableMarkup('Set the look'), pluralize: FALSE)]
+  public function setLook(array $look): static {
+    // Colors add to the parts already colored; a size replaces the size.
+    $colors = array_merge((array) ($this->look['colors'] ?? []), (array) ($look['colors'] ?? []));
+    $this->look = ['colors' => $colors] + $look + $this->look;
+    $this->look = $this->getLook();
+    return $this;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getLook(): array {
+    $size = (string) ($this->look['size'] ?? 'medium');
+    $colors = [];
+    foreach ((array) ($this->look['colors'] ?? []) as $part => $color) {
+      $part = trim((string) $part);
+      if ($part !== '' && preg_match('/^#[0-9a-f]{6}$/i', (string) $color)) {
+        $colors[mb_substr($part, 0, 24)] = strtolower((string) $color);
+      }
+    }
+    return [
+      'size' => isset(self::SIZES[$size]) ? $size : 'medium',
+      'colors' => $colors,
+    ];
   }
 
   /**

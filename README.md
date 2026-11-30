@@ -35,7 +35,13 @@ Drupal AI mind, ears and voice, and eyes that can see a camera picture.
 - **Avatars as configuration**: name, persona, greeting, model (the Druplicon,
   Lulu and her versions, or any VRM 1.0 file), picture, voice, abilities and mind, at
   *Administration » Structure » Avatars*. Recipes can change them with the
-  `setAbilities`, `setPeopleSettings`, `setVoice` and `setMind` config actions.
+  `setAbilities`, `setPeopleSettings`, `setVoice`, `setLook` and `setMind` config actions.
+- **Its look, for the site and for each person**: the size of the stage
+  (Small to Huge) and the colors of the character's parts (`Hair | #ff8fab`,
+  one a line), in the avatar's *Look* settings or with the `setLook` config
+  action. Each person may change the size, the colors and the voice for
+  themselves in the avatar's *Avatar and voice* menu; their choices are kept
+  in their browser, and *Back to the site's look* clears them.
 - **A 3D stage**: three.js and three-vrm, idle breathing, blinking, a mouth
   that follows the voice, gestures (wave, nod, think, explain, point...) and
   a flying pose for an avatar that flies over the page (the AI Avatar

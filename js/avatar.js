@@ -80,7 +80,10 @@
         event.preventDefault();
         this.send(this.input.value);
       });
+      this.look = this.mergedLook();
+      this.applySize();
       this.setUpMute();
+      this.setUpSettings();
       this.setUpMicrophone();
       this.setUpCameras();
       this.loadStage();
@@ -112,6 +115,7 @@
         const module = await import(this.settings.stage);
         this.stage = await module.createStage(this.canvas, {
           model: this.settings.model,
+          colors: this.look.colors,
           moves: Boolean(this.abilities.moves) && !still,
           customMoves:
             (drupalSettings.avatar && drupalSettings.avatar.moves) || {},
@@ -281,9 +285,213 @@
       });
     }
 
+    /**
+     * The person's own choices for this avatar, kept in their browser.
+     *
+     * @return {object}
+     *   The size, colors by part and voice name they picked, or nothing.
+     */
+    ownLook() {
+      try {
+        const own = JSON.parse(
+          window.localStorage.getItem(`avatar-look-${this.settings.id}`) ||
+            '{}',
+        );
+        return own && typeof own === 'object' ? own : {};
+      } catch (error) {
+        return {};
+      }
+    }
+
+    saveOwnLook(own) {
+      try {
+        window.localStorage.setItem(
+          `avatar-look-${this.settings.id}`,
+          JSON.stringify(own),
+        );
+      } catch (error) {
+        // A browser that keeps nothing: the choice lasts this visit.
+      }
+      this.look = this.mergedLook(own);
+    }
+
+    /**
+     * The site's look with the person's own choices on top.
+     *
+     * @param {object} own
+     *   The person's choices, or nothing to read them.
+     *
+     * @return {object}
+     *   The size, colors and voice name to use.
+     */
+    mergedLook(own = this.ownLook()) {
+      const site = this.settings.look || {};
+      return {
+        size: own.size || site.size || 'medium',
+        colors: { ...(site.colors || {}), ...(own.colors || {}) },
+        voice: own.voice || '',
+      };
+    }
+
+    applySize() {
+      const heights = {
+        small: 280,
+        medium: 420,
+        large: 540,
+        xl: 660,
+        huge: 800,
+      };
+      this.root.style.setProperty(
+        '--avatar-height',
+        `${heights[this.look.size] || heights.medium}px`,
+      );
+      this.root.dataset.avatarSize = this.look.size;
+    }
+
+    /**
+     * The "Avatar and voice" menu: size, colors and voice, for this person.
+     */
+    setUpSettings() {
+      const toggle = this.root.querySelector('.avatar__settings-toggle');
+      const panel = this.root.querySelector('.avatar__settings');
+      if (!toggle || !panel) {
+        return;
+      }
+      toggle.addEventListener('click', () => {
+        const open = panel.hidden;
+        if (open) {
+          this.fillSettings(panel);
+        }
+        panel.hidden = !open;
+        toggle.setAttribute('aria-expanded', String(open));
+      });
+      panel.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+          panel.hidden = true;
+          toggle.setAttribute('aria-expanded', 'false');
+          toggle.focus();
+        }
+      });
+    }
+
+    fillSettings(panel) {
+      const own = this.ownLook();
+      const sizes = {
+        small: Drupal.t('Small'),
+        medium: Drupal.t('Medium'),
+        large: Drupal.t('Large'),
+        xl: Drupal.t('Very big'),
+        huge: Drupal.t('Huge'),
+      };
+      panel.textContent = '';
+      const group = (title) => {
+        const box = document.createElement('div');
+        box.className = 'avatar__settings-group';
+        box.setAttribute('role', 'group');
+        box.setAttribute('aria-label', title);
+        const head = document.createElement('span');
+        head.className = 'avatar__settings-title';
+        head.textContent = title;
+        box.append(head);
+        panel.append(box);
+        return box;
+      };
+
+      const sizeBox = group(Drupal.t('Size'));
+      Object.entries(sizes).forEach(([key, name]) => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'avatar__chip';
+        chip.textContent = name;
+        chip.setAttribute('aria-pressed', String(this.look.size === key));
+        chip.addEventListener('click', () => {
+          this.saveOwnLook({ ...this.ownLook(), size: key });
+          this.applySize();
+          sizeBox
+            .querySelectorAll('.avatar__chip')
+            .forEach((other) =>
+              other.setAttribute('aria-pressed', String(other === chip)),
+            );
+        });
+        sizeBox.append(chip);
+      });
+
+      if (this.stage && this.stage.colorParts) {
+        const colorBox = group(Drupal.t('Colors'));
+        this.stage.colorParts().forEach(({ part, hex }) => {
+          const label = document.createElement('label');
+          label.className = 'avatar__color';
+          const input = document.createElement('input');
+          input.type = 'color';
+          input.value = this.look.colors[part] || hex;
+          input.addEventListener('input', () => {
+            this.stage.setColor(part, input.value);
+          });
+          input.addEventListener('change', () => {
+            const mine = this.ownLook();
+            this.saveOwnLook({
+              ...mine,
+              colors: { ...(mine.colors || {}), [part]: input.value },
+            });
+          });
+          // "SkinDeep" reads "Skin deep".
+          const words = part.replace(
+            /([a-z])([A-Z])/g,
+            (m, a, b) => `${a} ${b.toLowerCase()}`,
+          );
+          input.setAttribute('aria-label', words);
+          label.append(input, ` ${words}`);
+          colorBox.append(label);
+        });
+      }
+
+      if ('speechSynthesis' in window) {
+        const voiceBox = group(Drupal.t('Voice'));
+        const select = document.createElement('select');
+        select.className = 'avatar__voice form-select';
+        select.setAttribute('aria-label', Drupal.t('Voice'));
+        const site = document.createElement('option');
+        site.value = '';
+        site.textContent = Drupal.t("The site's voice");
+        select.append(site);
+        window.speechSynthesis.getVoices().forEach((voice) => {
+          const option = document.createElement('option');
+          option.value = voice.name;
+          option.textContent = `${voice.name} (${voice.lang})`;
+          select.append(option);
+        });
+        select.value = own.voice || '';
+        select.addEventListener('change', () => {
+          this.saveOwnLook({ ...this.ownLook(), voice: select.value });
+          this.speak(Drupal.t('This is my voice now.'));
+        });
+        voiceBox.append(select);
+      }
+
+      const reset = document.createElement('button');
+      reset.type = 'button';
+      reset.className = 'avatar__settings-reset button button--small';
+      reset.textContent = Drupal.t("Back to the site's look");
+      reset.addEventListener('click', () => {
+        this.saveOwnLook({});
+        this.applySize();
+        if (this.stage && this.stage.colorParts) {
+          this.stage
+            .colorParts()
+            .forEach(({ part }) =>
+              this.stage.setColor(part, this.look.colors[part] || ''),
+            );
+        }
+        this.fillSettings(panel);
+      });
+      panel.append(reset);
+    }
+
     pickVoice() {
       const voices = window.speechSynthesis.getVoices();
-      const wanted = this.settings.voice || {};
+      const wanted = this.look.voice
+        ? { ...this.settings.voice, name: this.look.voice }
+        : this.settings.voice || {};
       if (wanted.name) {
         const named = voices.find((voice) => voice.name === wanted.name);
         if (named) {

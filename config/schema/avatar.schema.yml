@@ -47,6 +47,19 @@ avatar.avatar.*:
         pitch:
           type: float
           label: 'Pitch'
+    look:
+      type: mapping
+      label: 'Look'
+      mapping:
+        size:
+          type: string
+          label: 'Size'
+        colors:
+          type: sequence
+          label: 'Colors by part'
+          sequence:
+            type: string
+            label: 'Color'
     abilities:
       type: mapping
       label: 'Abilities'

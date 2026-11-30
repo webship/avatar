@@ -34,6 +34,7 @@
       <div class="avatar__camera-feeds"></div>
     </div>
   {% endif %}
+  <div id="{{ element_id }}-settings" class="avatar__settings" role="group" aria-label="{{ 'Avatar and voice'|t }}" hidden></div>
   <div class="avatar__log" role="log" aria-live="polite" aria-label="{{ 'Conversation with @name'|t({'@name': label}) }}"></div>
   <form class="avatar__form" novalidate>
     <label class="visually-hidden" for="{{ element_id }}-message">{{ 'Message to @name'|t({'@name': label}) }}</label>
@@ -53,6 +54,7 @@
     {% endif %}
     {% if abilities.speaking %}
       <button type="button" class="avatar__mute button" aria-pressed="false">{{ 'Mute'|t }}</button>
+      <button type="button" class="avatar__settings-toggle button" aria-expanded="false" aria-controls="{{ element_id }}-settings">{{ 'Avatar and voice'|t }}</button>
     {% endif %}
     <button type="submit" class="avatar__send button button--primary">{{ 'Send'|t }}</button>
   </form>

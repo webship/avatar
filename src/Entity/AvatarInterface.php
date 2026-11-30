@@ -96,6 +96,22 @@ interface AvatarInterface extends ConfigEntityInterface {
   public const MAX_CAMERAS = 4;
 
   /**
+   * The sizes of the stage, and their names.
+   */
+  public const SIZES = [
+    'small' => 'Small',
+    'medium' => 'Medium',
+    'large' => 'Large',
+    'xl' => 'Very big',
+    'huge' => 'Huge',
+  ];
+
+  /**
+   * The parts of a character a site may color, by the names of its materials.
+   */
+  public const PARTS = ['Hair', 'Skin', 'Top', 'Legs', 'Shoes', 'Cap'];
+
+  /**
    * Returns the description for site builders.
    */
   public function getDescription(): string;
@@ -124,6 +140,14 @@ interface AvatarInterface extends ConfigEntityInterface {
    * Returns the voice settings, defaults included.
    */
   public function getVoice(): array;
+
+  /**
+   * The look: the size of the stage and the colors of parts of the character.
+   *
+   * @return array{size: string, colors: array<string, string>}
+   *   The size, one of the keys of SIZES, and colors as #rrggbb by part.
+   */
+  public function getLook(): array;
 
   /**
    * Returns every ability, defaults included.

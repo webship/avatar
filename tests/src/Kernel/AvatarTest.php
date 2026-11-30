@@ -222,6 +222,37 @@ final class AvatarTest extends KernelTestBase {
   }
 
   /**
+   * The look: a size and colors by part, cleaned, set by recipes, on the page.
+   */
+  public function testLook(): void {
+    $avatar = Avatar::load('druplicon');
+    $this->assertSame(['size' => 'medium', 'colors' => []], $avatar->getLook());
+
+    $avatar->setLook([
+      'size' => 'huge',
+      'colors' => ['Hair' => '#FF8FAB', 'Top' => 'red', '' => '#000000'],
+    ]);
+    $this->assertSame(['size' => 'huge', 'colors' => ['Hair' => '#ff8fab']], $avatar->getLook());
+    $avatar->setLook(['size' => 'enormous']);
+    $this->assertSame('medium', $avatar->getLook()['size']);
+    $this->assertSame(['Hair' => '#ff8fab'], $avatar->getLook()['colors']);
+    $avatar->save();
+
+    // A recipe sets it with the setLook config action.
+    \Drupal::service('plugin.manager.config_action')->applyAction('setLook', 'avatar.avatar.druplicon', [
+      'size' => 'small',
+      'colors' => ['Body' => '#0678be'],
+    ]);
+    $look = Avatar::load('druplicon')->getLook();
+    $this->assertSame('small', $look['size']);
+    $this->assertSame(['Hair' => '#ff8fab', 'Body' => '#0678be'], $look['colors']);
+
+    // The page gets it with the avatar's settings.
+    $settings = \Drupal::service('avatar.builder')->build(Avatar::load('druplicon'))['#attached']['drupalSettings']['avatar']['avatars']['druplicon'];
+    $this->assertSame($look, $settings['look']);
+  }
+
+  /**
    * The scripted mind greets, answers by keyword and says what it cannot do.
    */
   public function testScriptedMind(): void {

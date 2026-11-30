@@ -524,6 +524,80 @@ export async function createStage(canvas, options) {
   }
   const hips = bone('hips');
   const hipsY = hips ? hips.position.y : 0;
+
+  // Colors: the model's materials in parts, by name (every hair material is
+  // one part, "Hair"), each with its color as it came, to go back to.
+  // Outlines, seams and the face (drawn in vertex colors) are not parts.
+  const parts = new Map();
+  const partOf = (material) => {
+    const name = String(material.name || '');
+    if (
+      !material.color ||
+      material.vertexColors ||
+      /outline|seam|^face$/i.test(name)
+    ) {
+      return '';
+    }
+    if (/hair/i.test(name)) {
+      return 'Hair';
+    }
+    return (
+      name
+        .replace(/[_.-]?\d+$/, '')
+        .replace(/[_.-]+/g, ' ')
+        .trim()
+        .slice(0, 24) || 'Body'
+    );
+  };
+  vrm.scene.traverse((object) => {
+    [].concat(object.material || []).forEach((material) => {
+      const part = partOf(material);
+      if (!part) {
+        return;
+      }
+      const list = parts.get(part) || [];
+      if (!list.some((entry) => entry.material === material)) {
+        list.push({
+          material,
+          color: material.color.clone(),
+          emissive: material.emissive ? material.emissive.clone() : null,
+        });
+      }
+      parts.set(part, list);
+    });
+  });
+  const lum = (c) => 0.3 * c.r + 0.59 * c.g + 0.11 * c.b;
+  // Colors a part (#rrggbb); anything else puts it back as the model came.
+  // Each material of the part keeps how much lighter or deeper it was than
+  // the first, so a hair fall stays deeper than the top of the hair.
+  const setColor = (part, hex) => {
+    const list = parts.get(part) || [];
+    const ok = /^#[0-9a-f]{6}$/i.test(String(hex || ''));
+    list.forEach((entry) => {
+      if (!ok) {
+        entry.material.color.copy(entry.color);
+        if (entry.emissive) {
+          entry.material.emissive.copy(entry.emissive);
+        }
+        return;
+      }
+      const color = new THREE.Color(hex);
+      const k = Math.min(
+        1.4,
+        lum(entry.color) / Math.max(0.05, lum(list[0].color)),
+      );
+      // A part lit by its own glow (most of the Druplicon's) takes the color
+      // as its glow, with a deeper color under it.
+      const glow = entry.emissive && lum(entry.emissive) > 0;
+      entry.material.color.copy(color).multiplyScalar(k * (glow ? 0.8 : 1));
+      if (glow) {
+        entry.material.emissive.copy(color).multiplyScalar(k);
+      }
+    });
+  };
+  Object.entries(options.colors || {}).forEach(([part, hex]) =>
+    setColor(part, hex),
+  );
   // A hat on a node of its own (the graduation cap of Lulu at university): gestures may lift it,
   // and hat(false) takes it off.
   const hatNode = vrm.scene.getObjectByName('hat');
@@ -704,6 +778,18 @@ export async function createStage(canvas, options) {
   run(true);
 
   return {
+    setColor,
+    colorParts() {
+      // The parts and the color each shows now, as #rrggbb.
+      return [...parts.entries()].map(([part, list]) => {
+        const { material } = list[0];
+        const glow = material.emissive && lum(material.emissive) > 0;
+        return {
+          part,
+          hex: `#${(glow ? material.emissive : material.color).getHexString()}`,
+        };
+      });
+    },
     gesture(name) {
       if (!moves || !known(name)) {
         return;

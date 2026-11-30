@@ -151,6 +151,33 @@ class AvatarForm extends EntityForm {
       '#default_value' => $voice['pitch'],
     ];
 
+    $look = $avatar->getLook();
+    $form['look'] = [
+      '#type' => 'details',
+      '#title' => $this->t('Look'),
+      '#tree' => TRUE,
+      '#description' => $this->t('How big the avatar stands on the page and the colors of its parts. Each person may change them for themselves too, in its "Avatar and voice" menu.'),
+    ];
+    $form['look']['size'] = [
+      '#type' => 'select',
+      '#title' => $this->t('Size'),
+      '#options' => [
+        'small' => $this->t('Small'),
+        'medium' => $this->t('Medium'),
+        'large' => $this->t('Large'),
+        'xl' => $this->t('Very big'),
+        'huge' => $this->t('Huge'),
+      ],
+      '#default_value' => $look['size'],
+    ];
+    $form['look']['colors'] = [
+      '#type' => 'textarea',
+      '#title' => $this->t('Colors'),
+      '#description' => $this->t('One part a line, with its color: <code>Hair | #ff8fab</code>. Parts of the characters that come with the module: @parts. Empty keeps the colors of the model.', ['@parts' => implode(', ', AvatarInterface::PARTS)]),
+      '#default_value' => implode("\n", array_map(fn ($part, $color) => "$part | $color", array_keys($look['colors']), $look['colors'])),
+      '#rows' => 4,
+    ];
+
     $form['abilities'] = [
       '#type' => 'details',
       '#title' => $this->t('Abilities'),
@@ -348,6 +375,16 @@ class AvatarForm extends EntityForm {
    * {@inheritdoc}
    */
   public function validateForm(array &$form, FormStateInterface $form_state): void {
+    foreach (preg_split('/\R/', (string) $form_state->getValue(['look', 'colors'])) as $line) {
+      if (trim($line) === '') {
+        continue;
+      }
+      [$part, $color] = array_map('trim', explode('|', $line, 2)) + [1 => ''];
+      if ($part === '' || !preg_match('/^#[0-9a-f]{6}$/i', $color)) {
+        $form_state->setErrorByName('look][colors', $this->t('Each color line is a part and a color, such as <code>Hair | #ff8fab</code>: "@line" is not.', ['@line' => $line]));
+        break;
+      }
+    }
     parent::validateForm($form, $form_state);
     $model = trim((string) $form_state->getValue('model'));
     if (!isset(AvatarInterface::CHARACTERS[$model]) && !$this->builder->characterModule($model)) {
@@ -414,6 +451,14 @@ class AvatarForm extends EntityForm {
       'rate' => (float) $values['voice']['rate'],
       'pitch' => (float) $values['voice']['pitch'],
     ]);
+    $colors = [];
+    foreach (preg_split('/\R/', (string) ($values['look']['colors'] ?? '')) as $line) {
+      [$part, $color] = array_map('trim', explode('|', $line, 2)) + [1 => ''];
+      if ($part !== '' && preg_match('/^#[0-9a-f]{6}$/i', $color)) {
+        $colors[$part] = strtolower($color);
+      }
+    }
+    $entity->set('look', ['size' => (string) ($values['look']['size'] ?? 'medium'), 'colors' => $colors]);
     $abilities = $values['abilities'];
     $entity->set('abilities', [
       'speaking' => (bool) $abilities['speaking'],
