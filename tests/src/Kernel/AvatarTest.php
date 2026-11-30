@@ -148,45 +148,77 @@ final class AvatarTest extends KernelTestBase {
   }
 
   /**
-   * Cora and Professor Sage come with the module, with models and pictures.
+   * The Druplicon, Lulu and Lulu's versions come with the module.
    */
   public function testCharacters(): void {
     $builder = \Drupal::service('avatar.builder');
     $module = \Drupal::service('extension.list.module')->getPath('avatar');
-    $this->assertSame(['druplicon', 'cora', 'sage', 'explainer', 'coach', 'nurse', 'inspector'], array_keys(AvatarInterface::CHARACTERS));
+    $this->assertSame([
+      'druplicon',
+      'lulu',
+      'lulu_school',
+      'lulu_university',
+      'lulu_company',
+      'lulu_organization',
+      'lulu_club',
+      'lulu_clinic',
+      'lulu_test',
+    ], array_keys(AvatarInterface::CHARACTERS));
     foreach (array_keys(AvatarInterface::CHARACTERS) as $keyword) {
       $this->assertFileExists("$module/models/$keyword.vrm");
       $this->assertFileExists("$module/images/$keyword.png");
       $this->assertFileExists("$module/images/$keyword-face.png");
     }
-    foreach (['cora' => 'Cora', 'sage' => 'Professor Sage'] as $id => $label) {
-      $avatar = Avatar::load($id);
-      $this->assertNotNull($avatar, "$label comes with the module.");
-      $this->assertSame($label, $avatar->label());
-      $this->assertSame($id, $avatar->getModel());
-      $this->assertStringEndsWith("$module/images/$id.png", $builder->pictureUrl($avatar));
-      $this->assertStringEndsWith("$module/images/$id-face.png", $builder->pictureUrl($avatar, NULL, TRUE));
-      $build = $builder->build($avatar);
-      $settings = $build['#attached']['drupalSettings']['avatar']['avatars'][$id];
-      $this->assertStringEndsWith("/models/$id.vrm", $settings['model']);
+    // Every retired character has a place taker that comes with the module.
+    foreach (AvatarInterface::RETIRED as $old => $new) {
+      $this->assertArrayHasKey($new, AvatarInterface::CHARACTERS, "$old is followed by $new.");
+      $this->assertFileDoesNotExist("$module/models/$old.vrm");
     }
+    $avatar = Avatar::load('lulu');
+    $this->assertNotNull($avatar, 'Lulu comes with the module.');
+    $this->assertSame('Lulu', $avatar->label());
+    $this->assertSame('lulu', $avatar->getModel());
+    $this->assertStringEndsWith("$module/images/lulu.png", $builder->pictureUrl($avatar));
+    $this->assertStringEndsWith("$module/images/lulu-face.png", $builder->pictureUrl($avatar, NULL, TRUE));
+    $settings = $builder->build($avatar)['#attached']['drupalSettings']['avatar']['avatars']['lulu'];
+    $this->assertStringEndsWith('/models/lulu.vrm', $settings['model']);
 
     // A character another module ships: module:name, wherever it is installed.
-    $other = Avatar::load('cora');
-    $other->set('model', 'avatar:sage');
-    $other->set('picture', 'avatar:sage');
-    $this->assertSame('avatar', $builder->characterModule('avatar:sage'));
-    $this->assertNull($builder->characterModule('no_such_module:sage'));
+    $avatar->set('model', 'avatar:lulu_university');
+    $avatar->set('picture', 'avatar:lulu_university');
+    $this->assertSame('avatar', $builder->characterModule('avatar:lulu_university'));
+    $this->assertNull($builder->characterModule('no_such_module:lulu'));
     $this->assertNull($builder->characterModule('https://example.com/a.vrm'));
-    $this->assertStringEndsWith("$module/images/sage-face.png", $builder->pictureUrl($other, NULL, TRUE));
-    $settings = $builder->build($other)['#attached']['drupalSettings']['avatar']['avatars']['cora'];
-    $this->assertStringEndsWith("$module/models/sage.vrm", $settings['model']);
+    $this->assertStringEndsWith("$module/images/lulu_university-face.png", $builder->pictureUrl($avatar, NULL, TRUE));
+    $settings = $builder->build($avatar)['#attached']['drupalSettings']['avatar']['avatars']['lulu'];
+    $this->assertStringEndsWith("$module/models/lulu_university.vrm", $settings['model']);
 
     // Another avatar may use one of them.
     $druplicon = Avatar::load('druplicon');
-    $druplicon->set('model', 'sage');
-    $druplicon->set('picture', 'cora');
-    $this->assertStringEndsWith("$module/images/cora-face.png", $builder->pictureUrl($druplicon, NULL, TRUE));
+    $druplicon->set('model', 'lulu_club');
+    $druplicon->set('picture', 'lulu_club');
+    $this->assertStringEndsWith("$module/images/lulu_club-face.png", $builder->pictureUrl($druplicon, NULL, TRUE));
+  }
+
+  /**
+   * The update moves avatars from the retired characters to Lulu's versions.
+   */
+  public function testRetiredCharacters(): void {
+    require_once \Drupal::service('extension.list.module')->getPath('avatar') . '/avatar.post_update.php';
+    Avatar::create([
+      'id' => 'old_professor',
+      'label' => 'Old professor',
+      'model' => 'explainer',
+      'picture' => 'avatar:sage',
+    ])->save();
+    Avatar::create(['id' => 'old_coach', 'label' => 'Old coach', 'model' => 'coach', 'picture' => 'coach'])->save();
+    Avatar::create(['id' => 'own', 'label' => 'Own', 'model' => 'https://example.com/own.vrm', 'picture' => 'druplicon'])->save();
+    avatar_post_update_lulu();
+    $professor = Avatar::load('old_professor');
+    $this->assertSame('lulu_university', $professor->getModel());
+    $this->assertSame('lulu_university', $professor->get('picture'));
+    $this->assertSame('lulu_club', Avatar::load('old_coach')->getModel());
+    $this->assertSame('https://example.com/own.vrm', Avatar::load('own')->getModel());
   }
 
   /**

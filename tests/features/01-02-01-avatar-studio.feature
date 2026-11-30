@@ -30,6 +30,6 @@ Feature: The avatar studio
   Scenario: A new avatar starts like one that comes with the module
     Given I am a logged in user with the "Webmaster" user
     When I go to "/admin/structure/avatar/studio"
-     And I click "Like Cora"
-    Then the "Model" field should contain "cora"
-     And the "Picture" field should contain "cora"
+     And I click "Like Lulu at school"
+    Then the "Model" field should contain "lulu_school"
+     And the "Picture" field should contain "lulu_school"

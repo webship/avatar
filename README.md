@@ -6,28 +6,34 @@ Talking avatars that site builders manage: a 3D character with a voice, ears
 and eyes, that remembers the people it knows. Place one with the **Avatar**
 block, or open its own page at `/avatar/{id}`.
 
-The module comes with seven avatars, built in code: the **Druplicon**, the
-Drupal drop (`tools/build-druplicon.mjs`), **Cora**, a friendly guide in
-blues, **Professor Sage**, a kindly old professor in a big graduation cap he can take off (the *Hat off* gesture) who knows a little about
-everything, **The Explainer**, a round, wise professor with wild white hair, a
-white moustache and a graduation cap, **Coach**, a cheerful sports coach in a
-red tracksuit and sports cap with a whistle, **Nurse**, a kind nurse in
-teal scrubs and a white cap with a red cross, and **Inspector**, a curious QA
-inspector in a tan trench coat and a detective hat, with a magnifying glass
-(`tools/build-character.mjs`). It also comes with a **scripted
-mind** that answers from keywords you write, so an avatar works with no AI at
-all.
+The module comes with avatars built in code: the **Druplicon**, the Drupal
+drop (`tools/build-druplicon.mjs`), and **Lulu**, a round pink friend for
+everyone, everywhere, with short pink hair, a button nose and a big smile, her
+name easy to say in any language, with her versions for the places a site
+serves: **Lulu at school** (glasses), **Lulu at university** (a graduation cap
+she can take off with the *Hat off* gesture), **Lulu at work** (a jacket and a
+bow tie), **Lulu the volunteer** (a volunteer's pin), **Lulu the coach** (a
+sports cap and a whistle), **Lulu the nurse** (scrubs and a nurse's cap) and
+**Lulu the inspector** (a detective hat and a magnifying glass)
+(`tools/build-character.mjs`). It also comes with a **scripted mind** that
+answers from keywords you write, so an avatar works with no AI at all.
 
-![Cora](images/cora-face.png) ![Professor Sage](images/sage-face.png)
-![The Explainer](images/explainer-face.png) ![Coach](images/coach-face.png)
-![Nurse](images/nurse-face.png) ![Inspector](images/inspector-face.png) The
-[AI Avatar](https://www.drupal.org/project/ai_avatar) module gives an avatar a
+![Lulu](images/lulu-face.png) ![Lulu at school](images/lulu_school-face.png)
+![Lulu at university](images/lulu_university-face.png) ![Lulu at work](images/lulu_company-face.png)
+![Lulu the volunteer](images/lulu_organization-face.png) ![Lulu the coach](images/lulu_club-face.png)
+![Lulu the nurse](images/lulu_clinic-face.png) ![Lulu the inspector](images/lulu_test-face.png)
+
+Avatars that used Cora, Professor Sage, The Explainer, Coach, Nurse or
+Inspector, the characters of 1.0.0-alpha1, move to Lulu and her versions when
+the site runs its updates.
+
+The [AI Avatar](https://www.drupal.org/project/ai_avatar) module gives an avatar a
 Drupal AI mind, ears and voice, and eyes that can see a camera picture.
 
 ## Features
 
 - **Avatars as configuration**: name, persona, greeting, model (the Druplicon,
-  Cora, Professor Sage or any VRM 1.0 file), picture, voice, abilities and mind, at
+  Lulu and her versions, or any VRM 1.0 file), picture, voice, abilities and mind, at
   *Administration » Structure » Avatars*. Recipes can change them with the
   `setAbilities`, `setPeopleSettings`, `setVoice` and `setMind` config actions.
 - **A 3D stage**: three.js and three-vrm, idle breathing, blinking, a mouth
@@ -64,7 +70,7 @@ Drupal AI mind, ears and voice, and eyes that can see a camera picture.
 
 *Structure » Avatars » Studio* shows an avatar on its stage. Pick any avatar,
 play every gesture that comes with the module and every move of your own, and
-start a new avatar like the Druplicon, Cora or Professor Sage (the add form
+start a new avatar like the Druplicon, Lulu or one of her versions (the add form
 opens with that look).
 
 **Moves of your own** (*Structure » Avatars » Moves*) are configuration: a
@@ -192,7 +198,7 @@ remembers about them.
   CI runs them on a fresh Drupal CMS.
 - The Druplicon: `npm install && npm run build:druplicon` writes
   `models/druplicon.vrm`.
-- Cora, Professor Sage, The Explainer, Coach, Nurse and Inspector: `npm run
+- Lulu and her versions: `npm run
   build:characters` writes their `models/*.vrm`, from `tools/build-character.mjs` and the pieces it
   shares in `tools/character-kit.mjs` (a skeleton on VRM humanoid bones,
   tubes, outlines, a face with the expressions, the VRM export). Add a
@@ -201,11 +207,10 @@ remembers about them.
   `models/<name>.vrm`, `images/<name>.png` and `images/<name>-face.png`, and
   avatars name it `<module>:<name>` as their model and picture. Build one from
   a definition (a JSON file with the keys of the entries of `CHARACTERS` in
-  `tools/build-character.mjs`: colors, hair `long`, `tufts` or `wild`, glasses,
+  `tools/build-character.mjs`: colors, hair `long`, `pixie`, `tufts` or `wild`, glasses,
   a moustache, a full beard, a shirt or a bow tie, a cap (`true` for a graduation
-  cap, `'sport'` with a visor, `'nurse'` with a red cross, `'detective'` with a brim), a whistle, a magnifier,
-  and the
-  body: `torso` (the half width and depth of the torso from the hips to the
+  cap, `'sport'` with a visor, `'nurse'` with a red cross, `'detective'` with a brim), a whistle, a magnifier, a
+  pin, and the body: `headScale` (a bigger head), `legScale` (shorter legs), `nose`, `openSmile`, `torso` (the half width and depth of the torso from the hips to the
   shoulders, rounder with a belly or slimmer) and `limbs` (thicker arms and
   legs, 1 is the default)...):
   `node tools/build-character.mjs path/to/name.json --out path/to/module/models`.

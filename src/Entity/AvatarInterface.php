@@ -19,12 +19,26 @@ interface AvatarInterface extends ConfigEntityInterface {
    */
   const CHARACTERS = [
     'druplicon' => 'Druplicon',
-    'cora' => 'Cora',
-    'sage' => 'Professor Sage',
-    'explainer' => 'The Explainer',
-    'coach' => 'Coach',
-    'nurse' => 'Nurse',
-    'inspector' => 'Inspector',
+    'lulu' => 'Lulu',
+    'lulu_school' => 'Lulu at school',
+    'lulu_university' => 'Lulu at university',
+    'lulu_company' => 'Lulu at work',
+    'lulu_organization' => 'Lulu the volunteer',
+    'lulu_club' => 'Lulu the coach',
+    'lulu_clinic' => 'Lulu the nurse',
+    'lulu_test' => 'Lulu the inspector',
+  ];
+
+  /**
+   * The characters of earlier versions and the one that takes each place.
+   */
+  const RETIRED = [
+    'cora' => 'lulu',
+    'sage' => 'lulu_university',
+    'explainer' => 'lulu_university',
+    'coach' => 'lulu_club',
+    'nurse' => 'lulu_clinic',
+    'inspector' => 'lulu_test',
   ];
 
   /**

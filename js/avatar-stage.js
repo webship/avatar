@@ -341,7 +341,7 @@ export const GESTURES = {
   },
   hatoff: {
     // The hand goes up to the head, lifts the hat (an avatar with a "hat"
-    // node, such as Professor Sage's cap), tips it, and puts it back. An
+    // node, such as the graduation cap of Lulu at university), tips it, and puts it back. An
     // avatar without a hat raises its hand to its head as a greeting.
     duration: 3.2,
     pose(t, p, o) {
@@ -524,7 +524,7 @@ export async function createStage(canvas, options) {
   }
   const hips = bone('hips');
   const hipsY = hips ? hips.position.y : 0;
-  // A hat on a node of its own (Professor Sage's cap): gestures may lift it,
+  // A hat on a node of its own (the graduation cap of Lulu at university): gestures may lift it,
   // and hat(false) takes it off.
   const hatNode = vrm.scene.getObjectByName('hat');
   const hatRest = hatNode

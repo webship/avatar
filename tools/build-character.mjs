@@ -1,15 +1,17 @@
 // Builds the avatars that come with the Avatar module besides the Druplicon, from shapes in code:
 //
-// - Cora (models/cora.vrm): a friendly guide in blues, her name from the cortex, the brain's outer
-//   layer, where it thinks, and easy to say in any language. Long blue hair, a blue dress with a white
-//   collar, and a hair clip.
-// - Professor Sage (models/sage.vrm): a kindly old professor who knows a little about everything:
-//   white tufts of hair round a bald crown, bushy eyebrows and moustache, round glasses, a tweed
-//   jacket, a white shirt and a red bow tie.
+// - Lulu (models/lulu.vrm): a round pink friend for everyone, everywhere: a big soft head, short pink
+//   hair with one curl on top, a button nose, a wide open smile, a tiny round body and short legs. Her
+//   name is easy to say in any language.
+// - Lulu's versions for the spaces (models/lulu_<space>.vrm): the same friend dressed for a school
+//   (glasses), a university (a graduation cap), a company (a jacket and a bow tie), an organization
+//   (a volunteer's pin), a club (a sports cap and a whistle), a clinic (scrubs and a nurse's cap) and
+//   a test team (a detective hat and a magnifying glass).
 //
-// Both are original characters made for this module, licensed under the GPL like it. They are
-// cartoon people of about 1.3 m, with a big head, on VRM humanoid bones (fingers included), the same
-// expressions as the Druplicon, and spring bones for hair that sways.
+// All are original characters made for this module, licensed under the GPL like it: cartoon people on
+// VRM humanoid bones (fingers included), with the same expressions as the Druplicon, so every move
+// works with them. The options a definition may use (hair styles, hats, glasses, a whistle, a pin, a
+// bigger head, shorter legs…) are kept for the characters of other modules: see the JSON form below.
 //
 //   npm install && npm run build:characters            (or: node tools/build-character.mjs cora)
 import path from 'node:path';
@@ -20,81 +22,40 @@ import { createKit, smooth, EXPRESSIONS } from './character-kit.mjs';
 
 const MODELS_OUT = { dir: path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'models') };
 
-const CHARACTERS = {
-  cora: {
-    name: 'Cora',
-    file: 'cora.vrm',
-    C: {
-      skin: 0xf3cfb0, skinDeep: 0xe2ad8c, blush: 0xf4a3a8,
-      hair: 0x2f6fe0, hairDeep: 0x1d4fb8, clip: 0x8fd3ff,
-      top: 0x3b82f6, collar: 0xffffff, skirt: 0x1e40af, legs: 0x1e2a5a, shoes: 0xffffff,
-      iris: 0x1d6fe8, pupil: 0x0b1f4d, sclera: 0xffffff, brow: 0x1d4fb8,
-      lips: 0xd77a82, mouth: 0x5a1f2a, outline: 0x1b2440,
-    },
-    hair: 'long', glasses: false, beard: false, skirt: true, bowTie: false, blush: true,
-  },
-  explainer: {
-    name: 'The Explainer',
-    file: 'explainer.vrm',
-    // A warm, round professor in the spirit of a wise cartoon scientist: wild white hair, a white
-    // moustache, gold glasses, a bow tie and a big graduation cap.
-    C: { skin: 0xf1c7a7, skinDeep: 0xd8a585, blush: 0xeaa59a, hair: 0xf6f4f0, hairDeep: 0xd8d3cc, beard: 0xe9e5df, moustache: 0xe9e5df, top: 0x8a5a3b, lapel: 0x6b4128, collar: 0xffffff, legs: 0x2f3a52, shoes: 0x3b271a, iris: 0x6f7d3e, pupil: 0x1f1a0a, sclera: 0xffffff, brow: 0xcfc9c1, lips: 0xc47f70, mouth: 0x4a1d1f, outline: 0x22252e, cap: 0x1d2029, tassel: 0xe3b23c, button: 0xe3c27a, bowTie: 0xb3202a, glasses: 0xb8892b },
-    hair: "wild", glasses: true, beard: false, moustache: true, fullBeard: false, skirt: false, bowTie: true, shirt: true, blush: true, cap: true, eyeScale: 1.1, smile: 1.5, baggy: 1.3, torso: [[0, 0.132, 0.112], [0.28, 0.148, 0.145], [0.55, 0.138, 0.12], [0.85, 0.126, 0.09], [1, 0.056, 0.045]], limbs: 1.2,
-  },
-  coach: {
-    name: 'Coach',
-    file: 'coach.vrm',
-    // A cheerful sports coach: a red tracksuit, a red sports cap and a whistle round the neck.
-    C: { skin: 0xe0ac87, skinDeep: 0xc98f6b, blush: 0xe9958a, hair: 0x4a3426, hairDeep: 0x2e2018, clip: 0,
-      top: 0xd02a3f, collar: 0xffffff, lapel: 0xa81f31, skirt: 0, legs: 0x1f2a44, shoes: 0xf4f4f5,
-      iris: 0x3f6b2a, pupil: 0x0e1a08, sclera: 0xffffff, brow: 0x2e2018, lips: 0xc06b5c, mouth: 0x4a1d1f,
-      outline: 0x22252e, cap: 0xd02a3f, tassel: 0xf4f4f5, button: 0xf4f4f5 },
-    hair: 'tufts', glasses: false, beard: false, skirt: false, bowTie: false, shirt: false, blush: true,
-    cap: 'sport', whistle: true, moustache: false, eyeScale: 1.1, smile: 1.6, limbs: 1.05,
-  },
-  nurse: {
-    name: 'Nurse',
-    file: 'nurse.vrm',
-    // A kind nurse: teal scrubs, white shoes, and a white cap with a red cross.
-    C: { skin: 0xf0c6a4, skinDeep: 0xdca783, blush: 0xf2a0a4, hair: 0x5a3a28, hairDeep: 0x3b2619, clip: 0xffffff,
-      top: 0x14a39a, collar: 0xffffff, skirt: 0, legs: 0x0f766e, shoes: 0xffffff,
-      iris: 0x6b4a2a, pupil: 0x1f130a, sclera: 0xffffff, brow: 0x3b2619, lips: 0xd77a82, mouth: 0x5a1f2a,
-      outline: 0x1b2440, cap: 0xffffff, tassel: 0xdc2626, button: 0xffffff },
-    hair: 'long', glasses: false, beard: false, skirt: false, bowTie: false, blush: true,
-    cap: 'nurse', eyeScale: 1.12, smile: 1.4,
-  },
-  inspector: {
-    name: 'Inspector',
-    file: 'inspector.vrm',
-    // A curious QA inspector: a tan trench coat, a brown detective hat with a dark band, and a big
-    // magnifying glass, the tool he tests with.
-    C: { skin: 0xf1c7a7, skinDeep: 0xd8a585, blush: 0xeaa59a, hair: 0x3b2a20, hairDeep: 0x24180f, clip: 0,
-      top: 0xc8a26b, collar: 0xffffff, lapel: 0xa5814f, skirt: 0xc8a26b, legs: 0x3a3f4a, shoes: 0x4a2f1f,
-      iris: 0x2f5d8a, pupil: 0x0b1f33, sclera: 0xffffff, brow: 0x24180f, lips: 0xc47f70, mouth: 0x4a1d1f,
-      outline: 0x22252e, cap: 0x6b4f3a, tassel: 0x2e2018, button: 0x5a3a24 },
-    hair: 'tufts', glasses: false, beard: false, moustache: false, skirt: true, bowTie: false, shirt: true, blush: true,
-    cap: 'detective', magnifier: true, eyeScale: 1.15, smile: 1.3,
-  },
-  sage: {
-    name: 'Professor Sage',
-    file: 'sage.vrm',
-    C: {
-      skin: 0xf3cbab, skinDeep: 0xdcaa8a, blush: 0xf2a9a2,
-      hair: 0xf4f5f7, hairDeep: 0xd9dce2, clip: 0,
-      // A deep academic blue jacket with gold buttons, gold round glasses, a
-      // red bow tie, and a big black graduation cap with a gold tassel.
-      top: 0x2c4478, collar: 0xffffff, skirt: 0, legs: 0x3c4352, shoes: 0x3b271a,
-      iris: 0x6a4524, pupil: 0x1f130a, sclera: 0xffffff, brow: 0xeceef1,
-      lips: 0xc77b6a, mouth: 0x4a1d1f, outline: 0x22252e, bowTie: 0xc0262d, glasses: 0xc99a2e, lapel: 0x22375f,
-      cap: 0x1d2029, tassel: 0xe3b23c, button: 0xe3b23c,
-    },
-    // After common design guidance for a friendly wise mentor: round soft
-    // shapes, big eyes with bright highlights, a warm resting smile, and one
-    // big sign of what he is, the cap, readable even as a silhouette.
-    hair: 'tufts', glasses: true, beard: true, skirt: false, bowTie: true, blush: true,
-    cap: true, eyeScale: 1.14, smile: 1.4,
-  },
+// Lulu, the round pink friend for everyone, everywhere; the spaces dress her their own way.
+const CHARACTERS_LULU = {
+  name: 'Lulu',
+  file: 'lulu.vrm',
+  // A round pink friend for everyone, everywhere: a big soft head, short pink hair with one curl
+  // on top, a button nose, a wide smile, a tiny round body and thin arms and legs. Her name is
+  // easy to say in any language.
+  C: { skin: 0xffc9d2, skinDeep: 0xf2a7b6, blush: 0xff7f9f, hair: 0xff8fab, hairDeep: 0xf06292, clip: 0,
+    top: 0xffb3c1, collar: 0xffb3c1, skirt: 0, legs: 0xffc9d2, shoes: 0xff8fab,
+    iris: 0x3a2433, pupil: 0x1a0f17, sclera: 0xffffff, brow: 0xd6668a, lips: 0xd6336c, mouth: 0x7a1f3d,
+    nose: 0xf28aa6, outline: 0x5b3a4a },
+  hair: 'pixie', glasses: false, beard: false, moustache: false, skirt: false, bowTie: false, blush: true,
+  headScale: 1.45, legScale: 0.55, eyeScale: 1.3, smile: 2.2, nose: 2.2, openSmile: true, limbs: 0.62, baggy: 0.6,
+  torso: [[0, 0.1, 0.09], [0.35, 0.124, 0.11], [0.68, 0.112, 0.098], [0.9, 0.08, 0.07], [1, 0.04, 0.035]],
 };
+
+const CHARACTERS = {
+  lulu: CHARACTERS_LULU,
+  ...luluVersions(),
+};
+
+/** Lulu dressed for each space: her face, hair and shape, with the space's clothes and tools. */
+function luluVersions() {
+  const v = (key, name, colors, extra) => [key, { ...CHARACTERS_LULU, name, file: `${key}.vrm`, C: { ...CHARACTERS_LULU.C, ...colors }, ...extra }];
+  return Object.fromEntries([
+    v('lulu_school', 'Lulu at school', { top: 0x3b82f6, collar: 0xffffff, legs: 0xffc9d2, shoes: 0x1e40af, glasses: 0x1e3a8a }, { glasses: true }),
+    v('lulu_university', 'Lulu at university', { top: 0x6d28d9, collar: 0xffffff, lapel: 0x5b21b6, shoes: 0x3b0764, cap: 0x1d2029, tassel: 0xf59e0b, button: 0xf59e0b }, { cap: true, shirt: true }),
+    v('lulu_company', 'Lulu at work', { top: 0x14b8a6, collar: 0xffffff, lapel: 0x0f766e, shoes: 0x134e4a, bowTie: 0x0f766e, button: 0xffffff }, { bowTie: true, shirt: true }),
+    v('lulu_organization', 'Lulu the volunteer', { top: 0x22c55e, collar: 0xffffff, shoes: 0x166534, pin: 0x15803d }, { pin: true }),
+    v('lulu_club', 'Lulu the coach', { top: 0xe11d48, collar: 0xffffff, shoes: 0xffffff, cap: 0xe11d48, tassel: 0xf4f4f5, button: 0xf4f4f5 }, { cap: 'sport', whistle: true }),
+    v('lulu_clinic', 'Lulu the nurse', { top: 0x14b8a6, collar: 0x14b8a6, shoes: 0xffffff, cap: 0xffffff, tassel: 0xdc2626, button: 0xffffff }, { cap: 'nurse' }),
+    v('lulu_test', 'Lulu the inspector', { top: 0xc8a26b, collar: 0xffffff, lapel: 0xa5814f, shoes: 0x4a2f1f, cap: 0x6b4f3a, tassel: 0x2e2018, button: 0x5a3a24 }, { cap: 'detective', magnifier: true, shirt: true }),
+  ]);
+}
 
 async function build(key) {
   const P = CHARACTERS[key];
@@ -105,8 +66,9 @@ async function build(key) {
   const OL = 0.0045;
 
   // ---- Skeleton (T-pose) ----------------------------------------------------------------------
-  const HC = new THREE.Vector3(0, 1.0, 0);          // the centre of the head
-  const HR = { x: 0.165, y: 0.18, z: 0.155 };       // its radii: a big cartoon head
+  const HS = P.headScale || 1;                      // a bigger head for the round friends
+  const HC = new THREE.Vector3(0, 1.0 + (HS - 1) * 0.17, 0); // the centre of the head
+  const HR = { x: 0.165 * HS, y: 0.18 * HS, z: 0.155 * HS }; // its radii: a big cartoon head
   const SH = 0.765;                                 // the height of the arms
   const ARM = { shoulder: 0.125, elbow: 0.265, wrist: 0.385 };
   const LEG = { x: 0.064, hip: 0.43, knee: 0.245, ankle: 0.075, toes: [0.025, 0.075] };
@@ -158,7 +120,7 @@ async function build(key) {
     springs.push({ name: 'Hair', joints: ['hairBack0', 'hairBack1', 'hairBack2'], stiffness: 1.2, gravityPower: 0.4, dragForce: 0.45, hitRadius: 0.03 });
   }
   // The cap sits on a bone of its own, so the stage can lift it off; its tassel hangs on springs.
-  const CAP = { y: HC.y + HR.y * 0.8, board: 0.46, thick: 0.016 };
+  const CAP = { y: HC.y + HR.y * 0.8, board: 0.46 * (1 + (HS - 1) * 0.35), thick: 0.016 };
   // The cap: true or 'graduation' (with a tassel), 'sport' (a visor) or 'nurse' (a red cross).
   const CAP_STYLE = P.cap === true ? 'graduation' : (P.cap || '');
   if (CAP_STYLE) {
@@ -166,8 +128,8 @@ async function build(key) {
   }
   if (CAP_STYLE === 'graduation') {
     const corner = CAP.board / Math.SQRT2 * 0.98;
-    bone('tassel0', B.hat, corner, CAP.y + 0.074, -0.01);
-    bone('tassel1', B.tassel0, corner + 0.012, CAP.y + 0.02, -0.01);
+    bone('tassel0', B.hat, corner, CAP.y + 0.074 * HS, -0.01);
+    bone('tassel1', B.tassel0, corner + 0.012, CAP.y + 0.02 * HS, -0.01);
     springs.push({ name: 'Tassel', joints: ['tassel0', 'tassel1'], stiffness: 0.9, gravityPower: 0.8, dragForce: 0.5, hitRadius: 0.01 });
   }
 
@@ -192,7 +154,7 @@ async function build(key) {
 
   // Eyes: big cartoon eyes, a white, an iris, a pupil and a glint. Blinks close them onto the lower
   // lid; the happy eye is a closed smile, an upturned arc.
-  const EY = HC.y - 0.022; const EX = 0.06;
+  const EY = HC.y - 0.022 * HS; const EX = 0.06 * HS;
   const EYE = { w: 0.033 * (P.eyeScale || 1), h: 0.043 * (P.eyeScale || 1) };
   const ES = P.eyeScale || 1;
   for (const s of [1, -1]) {
@@ -234,25 +196,26 @@ async function build(key) {
       happy: brow({ dy: 0.004 }),
     });
     if (P.blush) {
-      const cheek = (u, v) => onHead(s * (0.098 + u * 0.022), HC.y - 0.072 + v * 0.012 * (P.beard ? 0.7 : 1), 0.0025);
+      const cheek = (u, v) => onHead(s * (0.098 * HS + u * 0.022), HC.y - 0.072 * HS + v * 0.012 * (P.beard ? 0.7 : 1), 0.0025);
       disk(C.blush, 20, cheek, {});
     }
   }
   // The nose: a small soft shadow.
-  disk(C.skinDeep, 20, (u, v) => onHead(u * 0.011, HC.y - 0.068 + v * 0.007, 0.004), {});
+  const NOSE = P.nose || 1;
+  disk(C.nose || C.skinDeep, 20, (u, v) => onHead(u * 0.011 * NOSE, HC.y - 0.068 * HS + v * 0.007 * NOSE, 0.004), {});
   // The mouth: lips that open into each vowel, with the inside of the mouth behind them.
-  const MY = HC.y - (P.beard ? 0.112 : 0.104);
-  const smile = (w, h, curve, top = 0.3) => (u, v) => onHead(u * w, MY - curve * (1 - u * u) * 0.012 + (v < 0 ? v * h : v * h * top), 0.0045);
+  const MY = HC.y - (P.beard ? 0.112 : 0.104) * HS;
+  const smile = (w, h, curve, top = 0.3) => (u, v) => onHead(u * w * HS, MY - curve * (1 - u * u) * 0.012 * HS + (v < 0 ? v * h : v * h * top) * HS, 0.0045);
   const MOUTH = {
-    base: smile(0.03, 0.005, 0.55 * (P.smile || 1), 0.8),
+    base: P.openSmile ? smile(0.04, 0.026, 0.9, 0.12) : smile(0.03, 0.005, 0.55 * (P.smile || 1), 0.8),
     aa: smile(0.026, 0.03, 0.3, 0.4), ih: smile(0.03, 0.016, 0.4, 0.35), ou: smile(0.014, 0.02, 0.1, 0.7),
     ee: smile(0.032, 0.013, 0.45, 0.3), oh: smile(0.018, 0.026, 0.15, 0.6),
     happy: smile(0.036, 0.012, 0.9, 0.75), surprised: smile(0.014, 0.024, 0, 0.8),
     sad: smile(0.024, 0.005, -0.6), relaxed: smile(0.03, 0.004, 0.5, 0.7), angry: smile(0.018, 0.005, -0.4),
   };
   disk(C.lips, 36, MOUTH.base, Object.fromEntries(Object.entries(MOUTH).filter(([k]) => k !== 'base')));
-  const inner = (w, h, curve, top = 0.3) => (u, v) => onHead(u * w * 0.8, MY - curve * (1 - 0.64 * u * u) * 0.012 + (v < 0 ? v * h * 0.7 : v * h * top * 0.6) + h * 0.05, 0.0055);
-  const closed = () => onHead(0, MY - 0.004, 0.0055);
+  const inner = (w, h, curve, top = 0.3) => (u, v) => onHead(u * w * 0.8 * HS, MY - curve * (1 - 0.64 * u * u) * 0.012 * HS + ((v < 0 ? v * h * 0.7 : v * h * top * 0.6) + h * 0.05) * HS, 0.0055);
+  const closed = P.openSmile ? inner(0.036, 0.022, 0.9, 0.12) : () => onHead(0, MY - 0.004, 0.0055);
   disk(C.mouth, 28, closed, {
     aa: inner(0.026, 0.03, 0.3, 0.4), ih: inner(0.03, 0.016, 0.4, 0.35), ou: inner(0.014, 0.02, 0.1, 0.7),
     ee: inner(0.032, 0.013, 0.45, 0.3), oh: inner(0.018, 0.026, 0.15, 0.6), surprised: inner(0.014, 0.024, 0, 0.8),
@@ -262,12 +225,12 @@ async function build(key) {
   // ---- Hair -----------------------------------------------------------------------------------
   // A cap over the head: down to a hairline on the forehead at the front, lower at the sides and the
   // back. a is the angle round the head (0 at the front), phi from the crown.
-  const cap = (scale, front, back, { bald = 0 } = {}) => {
+  const cap = (scale, front, back, { bald = 0, wave = 0 } = {}) => {
     const pos = []; const index = []; const rows = 30; const cols = 64;
     for (let r = 0; r <= rows; r++) {
       for (let c = 0; c <= cols; c++) {
         const a = (c / cols) * Math.PI * 2;
-        const lim = front + (back - front) * smooth(0.2, 1, (1 - Math.cos(a)) / 2);
+        const lim = front + (back - front) * smooth(0.2, 1, (1 - Math.cos(a)) / 2) + wave * Math.abs(Math.sin(a * 4)) * (1 - smooth(0.25, 0.6, (1 - Math.cos(a)) / 2));
         const phi = bald + (r / rows) * (lim - bald);
         pos.push(HC.x + Math.sin(phi) * Math.sin(a) * HR.x * scale, HC.y + Math.cos(phi) * HR.y * scale, HC.z + Math.sin(phi) * Math.cos(a) * HR.z * scale);
       }
@@ -307,6 +270,15 @@ async function build(key) {
     const clip = new THREE.SphereGeometry(1, 20, 14); clip.scale(0.022, 0.014, 0.01); clip.rotateZ(0.5);
     clip.translate(0.115, HC.y + 0.115, 0.1);
     add('Clip', clip, mat(C.clip, 'Clip', 0.4), headW);
+  } else if (P.hair === 'pixie') {
+    // Short soft hair: a cap down to the ears, a fringe over the forehead, and one curl on top.
+    const top = cap(1.07, 0.98, 1.62, { wave: 0.16 });
+    add('Hair', top, hairMat, headW);
+    outline('HairOutline', top, headW, OL);
+    const curl = sweep([[0, HC.y + HR.y * 0.98, 0.0], [0.01, HC.y + HR.y * 1.2, 0.01], [0.05, HC.y + HR.y * 1.3, 0.0], [0.07, HC.y + HR.y * 1.18, -0.01], [0.045, HC.y + HR.y * 1.12, -0.01]],
+      profile([[0, 0.022, 0.02], [0.5, 0.016, 0.015], [1, 0.004, 0.004]]), { ref: [0, 0, 1], rows: 30, cols: 14, caps: [0.6, 0.6] });
+    add('Curl', curl, hairMat, headW);
+    outline('CurlOutline', curl, headW, OL * 0.8);
   } else {
     // A bald crown with fluffy white tufts at the sides and the back.
     const tufts = [];
@@ -393,13 +365,13 @@ async function build(key) {
     const hatW = rigid('hat');
     const capMat = mat(C.cap, 'Cap', 0.12);
     const crown = new THREE.SphereGeometry(1, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2);
-    crown.scale(HR.x * 1.05, HR.y * 0.78, HR.z * 1.05); crown.translate(0, CAP.y - 0.05, -0.004);
+    crown.scale(HR.x * 1.05, HR.y * 0.78, HR.z * 1.05); crown.translate(0, CAP.y - 0.05 * HS, -0.004);
     const visor = new THREE.CylinderGeometry(HR.x * 0.95, HR.x * 0.95, 0.01, 40, 1, false, -Math.PI / 2, Math.PI);
-    visor.scale(1, 1, 0.9); visor.rotateX(0.32); visor.translate(0, CAP.y - 0.045, HR.z * 0.55);
+    visor.scale(1, 1, 0.9); visor.rotateX(0.32); visor.translate(0, CAP.y - 0.045 * HS, HR.z * 0.55);
     const capGeo = mergeGeometries([crown, visor].map((g) => { if (g.attributes.uv) g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; }));
     capGeo.computeVertexNormals();
     add('Cap', capGeo, capMat, hatW);
-    const button = new THREE.SphereGeometry(0.014, 16, 10); button.scale(1, 0.6, 1); button.translate(0, CAP.y - 0.05 + HR.y * 0.78, -0.004);
+    const button = new THREE.SphereGeometry(0.014, 16, 10); button.scale(1, 0.6, 1); button.translate(0, CAP.y - 0.05 * HS + HR.y * 0.78, -0.004);
     add('CapButton', button, mat(C.tassel || C.cap, 'CapButton', 0.2), hatW);
   }
 
@@ -408,16 +380,16 @@ async function build(key) {
     const hatW = rigid('hat');
     const felt = mat(C.cap, 'Cap', 0.1);
     const crown = new THREE.CylinderGeometry(HR.x * 0.8, HR.x * 0.98, 0.11, 40, 1, false);
-    crown.translate(0, CAP.y + 0.015, -0.004);
+    crown.translate(0, CAP.y + 0.015 * HS, -0.004);
     const top = new THREE.SphereGeometry(1, 40, 12, 0, Math.PI * 2, 0, Math.PI / 2);
-    top.scale(HR.x * 0.8, 0.018, HR.z * 0.78); top.translate(0, CAP.y + 0.07, -0.004);
+    top.scale(HR.x * 0.8, 0.018, HR.z * 0.78); top.translate(0, CAP.y + 0.07 * HS, -0.004);
     const brim = new THREE.CylinderGeometry(HR.x * 1.6, HR.x * 1.6, 0.01, 48, 1, false);
-    brim.scale(1, 1, 0.92); brim.translate(0, CAP.y - 0.04, 0.004);
+    brim.scale(1, 1, 0.92); brim.translate(0, CAP.y - 0.04 * HS, 0.004);
     const hatGeo = mergeGeometries([crown, top, brim].map((g) => { if (g.attributes.uv) g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; }));
     hatGeo.computeVertexNormals();
     add('Cap', hatGeo, felt, hatW);
     const band = new THREE.CylinderGeometry(HR.x * 0.985, HR.x * 0.985, 0.026, 40, 1, true);
-    band.translate(0, CAP.y - 0.02, -0.004);
+    band.translate(0, CAP.y - 0.02 * HS, -0.004);
     add('CapBand', band, mat(C.tassel, 'CapBand', 0.2), hatW);
   }
 
@@ -425,16 +397,16 @@ async function build(key) {
     // A nurse's cap: a short white band over the front of the head, folded up, with a red cross.
     const hatW = rigid('hat');
     const band = new THREE.CylinderGeometry(HR.x * 0.86, HR.x * 0.96, 0.07, 40, 1, true, -Math.PI * 0.42, Math.PI * 0.84);
-    band.rotateX(-0.25); band.translate(0, CAP.y + 0.0, 0.02);
+    band.rotateX(-0.25); band.translate(0, CAP.y + 0.0 * HS, 0.02);
     const top = new THREE.SphereGeometry(1, 32, 12, -Math.PI * 0.42, Math.PI * 0.84, 0, Math.PI / 2);
-    top.scale(HR.x * 0.86, 0.02, HR.z * 0.8); top.rotateX(-0.25); top.translate(0, CAP.y + 0.035, 0.02);
+    top.scale(HR.x * 0.86, 0.02, HR.z * 0.8); top.rotateX(-0.25); top.translate(0, CAP.y + 0.035 * HS, 0.02);
     const capGeo = mergeGeometries([band, top].map((g) => { if (g.attributes.uv) g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; }));
     capGeo.computeVertexNormals();
     add('Cap', capGeo, mat(C.cap, 'Cap', 0.1), hatW);
     const cross = mat(C.tassel, 'Cross', 0.2);
     const z = HR.z * 0.96 + 0.03;
     for (const [w, h] of [[0.036, 0.012], [0.012, 0.036]]) {
-      const bar = new THREE.BoxGeometry(w, h, 0.004); bar.rotateX(-0.25); bar.translate(0, CAP.y + 0.005, z);
+      const bar = new THREE.BoxGeometry(w, h, 0.004); bar.rotateX(-0.25); bar.translate(0, CAP.y + 0.005 * HS, z);
       add(`Cross${w}`, bar, cross, hatW);
     }
   }
@@ -445,27 +417,27 @@ async function build(key) {
     const hatW = rigid('hat');
     const capMat = mat(C.cap, 'Cap', 0.06);
     const skull = new THREE.CylinderGeometry(HR.x * 0.98, HR.x * 1.06, 0.085, 48, 1, true);
-    skull.translate(0, CAP.y + 0.012, -0.004);
+    skull.translate(0, CAP.y + 0.012 * HS, -0.004);
     const crown = new THREE.SphereGeometry(1, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2);
-    crown.scale(HR.x * 0.98, 0.03, HR.z * 0.98); crown.translate(0, CAP.y + 0.054, -0.004);
+    crown.scale(HR.x * 0.98, 0.03, HR.z * 0.98); crown.translate(0, CAP.y + 0.054 * HS, -0.004);
     const board = new THREE.BoxGeometry(CAP.board, CAP.thick, CAP.board);
     board.rotateY(Math.PI / 4); board.rotateX(-0.06);
-    board.translate(0, CAP.y + 0.064, -0.01);
+    board.translate(0, CAP.y + 0.064 * HS, -0.01);
     const capGeo = mergeGeometries([skull, crown, board].map((g) => { if (g.attributes.uv) g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; }));
     capGeo.computeVertexNormals();
     add('Cap', capGeo, capMat, hatW);
     // The button and the tassel, gold.
     const gold = mat(C.tassel, 'Tassel', 0.35);
-    const button = new THREE.SphereGeometry(0.014, 16, 10); button.scale(1, 0.55, 1); button.translate(0, CAP.y + 0.074, -0.01);
+    const button = new THREE.SphereGeometry(0.014, 16, 10); button.scale(1, 0.55, 1); button.translate(0, CAP.y + 0.074 * HS, -0.01);
     add('CapButton', button, gold, hatW);
     const half = CAP.board / Math.SQRT2;            // the board is turned 45 degrees: a corner points front
-    const corner = [half * 0.98, CAP.y + 0.074, -0.01];
-    const cord = sweep([[0, CAP.y + 0.076, -0.01], [half * 0.5, CAP.y + 0.078, -0.01], corner, [corner[0] + 0.012, CAP.y + 0.02, -0.01], [corner[0] + 0.014, CAP.y - 0.04, -0.01]],
+    const corner = [half * 0.98, CAP.y + 0.074 * HS, -0.01];
+    const cord = sweep([[0, CAP.y + 0.076 * HS, -0.01], [half * 0.5, CAP.y + 0.078 * HS, -0.01], corner, [corner[0] + 0.012, CAP.y + 0.02 * HS, -0.01], [corner[0] + 0.014, CAP.y - 0.04 * HS, -0.01]],
       profile([[0, 0.0035, 0.0035], [1, 0.0035, 0.0035]]), { rows: 40, cols: 8 });
-    const cordW = chain([['hat', [0, CAP.y + 0.076, -0.01]], ['tassel0', corner], ['tassel1', [corner[0] + 0.012, CAP.y + 0.02, -0.01]], [null, [corner[0] + 0.014, CAP.y - 0.04, -0.01]]], 0.01);
+    const cordW = chain([['hat', [0, CAP.y + 0.076 * HS, -0.01]], ['tassel0', corner], ['tassel1', [corner[0] + 0.012, CAP.y + 0.02 * HS, -0.01]], [null, [corner[0] + 0.014, CAP.y - 0.04 * HS, -0.01]]], 0.01);
     add('TasselCord', cord, gold, cordW);
     const brush = new THREE.ConeGeometry(0.018, 0.07, 16, 1, false);
-    brush.translate(corner[0] + 0.014, CAP.y - 0.06, -0.01);
+    brush.translate(corner[0] + 0.014, CAP.y - 0.06 * HS, -0.01);
     add('TasselBrush', brush, gold, rigid('tassel1'));
   }
 
@@ -476,7 +448,7 @@ async function build(key) {
   const LIMB = P.limbs || 1;
   if (P.whistle) {
     // A whistle on a cord round the neck, at the chest: a coach's sign.
-    const front = (TORSO[3] ? TORSO[3][2] : 0.078) * (P.baggy || 1) + 0.012;
+    const front = (TORSO[3] ? TORSO[3][2] : 0.078) * Math.max(1, P.baggy || 1) + 0.012;
     const cordPath = [[-0.045, 0.79, 0.01], [-0.03, 0.72, front * 0.85], [0, 0.665, front], [0.03, 0.72, front * 0.85], [0.045, 0.79, 0.01]];
     const chestW = rigid('chest');
     add('WhistleCord', sweep(cordPath, profile([[0, 0.0028, 0.0028], [1, 0.0028, 0.0028]]), { rows: 30, cols: 8 }), mat(C.tassel, 'Cord', 0.3), chestW);
@@ -525,6 +497,14 @@ async function build(key) {
     const skirt = sweep([[0, 0.53, 0], [0, 0.45, 0], [0, 0.36, 0]], profile([[0, 0.1, 0.076], [0.4, 0.14, 0.11], [1, 0.19, 0.16]]), { ref: [1, 0, 0], rows: 20, cols: 40, caps: [0, 0] });
     add('Skirt', skirt, mat(C.skirt, 'Skirt'), skirtW);
     outline('SkirtOutline', skirt, skirtW, OL);
+  }
+  if (P.pin) {
+    const pinAt = onChest(0.045, 0.7, 0.006);
+    const pin = new THREE.CylinderGeometry(0.022, 0.022, 0.006, 32); pin.rotateX(Math.PI / 2); pin.translate(pinAt.x, pinAt.y, pinAt.z);
+    add('Pin', pin, mat(C.pin, 'Pin', 0.4), rigid('chest'));
+    const heart = new THREE.Shape(); heart.moveTo(0, -0.008); heart.bezierCurveTo(-0.016, 0.002, -0.008, 0.014, 0, 0.005); heart.bezierCurveTo(0.008, 0.014, 0.016, 0.002, 0, -0.008);
+    const hg = new THREE.ShapeGeometry(heart, 12); hg.translate(pinAt.x, pinAt.y, pinAt.z + 0.0035);
+    add('PinHeart', hg, mat(0xffffff, 'PinHeart', 0.6), rigid('chest'));
   }
   // The faces are skinned to the head, drawn before the hair so the fringe sits on top.
 
@@ -585,10 +565,29 @@ async function build(key) {
     outline(`${side}ShoeOutline`, shoe, footW, OL);
   }
 
+  // Shorter legs for the round friends: squeeze what lies between the ankles and the hips, and
+  // lower all above by as much, bones and meshes alike, so the feet and the body keep their shape.
+  let faceCenter = HC.y - 0.02;
+  if (P.legScale && P.legScale !== 1) {
+    const A = LEG.ankle; const H = 0.47; const k = P.legScale;
+    const f = (y) => (y <= A ? y : y < H ? A + (y - A) * k : y - (H - A) * (1 - k));
+    for (const m of K.meshes) {
+      const pos = m.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i++) pos.setY(i, f(pos.getY(i)));
+      pos.needsUpdate = true;
+      m.geometry.computeBoundingBox(); m.geometry.computeBoundingSphere();
+    }
+    for (const b of Object.values(K.B)) b.userData.world.y = f(b.userData.world.y);
+    for (const b of Object.values(K.B)) {
+      const pw = b.parent && b.parent.userData.world ? b.parent.userData.world : new THREE.Vector3();
+      b.position.set(b.userData.world.x - pw.x, b.userData.world.y - pw.y, b.userData.world.z - pw.z);
+    }
+    faceCenter = f(faceCenter);
+  }
   const size = await K.writeVrm(path.join(MODELS_OUT.dir, P.file), {
     human: HUMAN,
     springs,
-    faceCenter: HC.y - 0.02,
+    faceCenter,
     meta: {
       name: P.name,
       authors: ['Drupal Avatar module contributors'],
