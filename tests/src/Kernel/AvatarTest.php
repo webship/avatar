@@ -148,21 +148,33 @@ final class AvatarTest extends KernelTestBase {
   }
 
   /**
-   * The Druplicon, Lulu and Lulu's versions come with the module.
+   * The Druplicon and the drop friends come with the module.
    */
   public function testCharacters(): void {
     $builder = \Drupal::service('avatar.builder');
     $module = \Drupal::service('extension.list.module')->getPath('avatar');
     $this->assertSame([
       'druplicon',
-      'lulu',
-      'lulu_school',
-      'lulu_university',
-      'lulu_company',
-      'lulu_organization',
-      'lulu_club',
-      'lulu_clinic',
-      'lulu_test',
+      'drop_friend',
+      'drop_family',
+      'drop_school',
+      'drop_university',
+      'drop_company',
+      'drop_organization',
+      'drop_club',
+      'drop_clinic',
+      'drop_test',
+      'drop_girl',
+      'drop_pink',
+      'drop_boy_hair',
+      'drop_family_girl',
+      'drop_school_girl',
+      'drop_university_girl',
+      'drop_company_girl',
+      'drop_organization_girl',
+      'drop_club_girl',
+      'drop_clinic_girl',
+      'drop_test_girl',
     ], array_keys(AvatarInterface::CHARACTERS));
     foreach (array_keys(AvatarInterface::CHARACTERS) as $keyword) {
       $this->assertFileExists("$module/models/$keyword.vrm");
@@ -174,34 +186,34 @@ final class AvatarTest extends KernelTestBase {
       $this->assertArrayHasKey($new, AvatarInterface::CHARACTERS, "$old is followed by $new.");
       $this->assertFileDoesNotExist("$module/models/$old.vrm");
     }
-    $avatar = Avatar::load('lulu');
-    $this->assertNotNull($avatar, 'Lulu comes with the module.');
-    $this->assertSame('Lulu', $avatar->label());
-    $this->assertSame('lulu', $avatar->getModel());
-    $this->assertStringEndsWith("$module/images/lulu.png", $builder->pictureUrl($avatar));
-    $this->assertStringEndsWith("$module/images/lulu-face.png", $builder->pictureUrl($avatar, NULL, TRUE));
-    $settings = $builder->build($avatar)['#attached']['drupalSettings']['avatar']['avatars']['lulu'];
-    $this->assertStringEndsWith('/models/lulu.vrm', $settings['model']);
+    $avatar = Avatar::load('drop_girl');
+    $this->assertNotNull($avatar, 'The Drop girl comes with the module.');
+    $this->assertSame('Drop girl', $avatar->label());
+    $this->assertSame('drop_girl', $avatar->getModel());
+    $this->assertStringEndsWith("$module/images/drop_girl.png", $builder->pictureUrl($avatar));
+    $this->assertStringEndsWith("$module/images/drop_girl-face.png", $builder->pictureUrl($avatar, NULL, TRUE));
+    $settings = $builder->build($avatar)['#attached']['drupalSettings']['avatar']['avatars']['drop_girl'];
+    $this->assertStringEndsWith('/models/drop_girl.vrm', $settings['model']);
 
     // A character another module ships: module:name, wherever it is installed.
-    $avatar->set('model', 'avatar:lulu_university');
-    $avatar->set('picture', 'avatar:lulu_university');
-    $this->assertSame('avatar', $builder->characterModule('avatar:lulu_university'));
-    $this->assertNull($builder->characterModule('no_such_module:lulu'));
+    $avatar->set('model', 'avatar:drop_university');
+    $avatar->set('picture', 'avatar:drop_university');
+    $this->assertSame('avatar', $builder->characterModule('avatar:drop_university'));
+    $this->assertNull($builder->characterModule('no_such_module:drop_friend'));
     $this->assertNull($builder->characterModule('https://example.com/a.vrm'));
-    $this->assertStringEndsWith("$module/images/lulu_university-face.png", $builder->pictureUrl($avatar, NULL, TRUE));
-    $settings = $builder->build($avatar)['#attached']['drupalSettings']['avatar']['avatars']['lulu'];
-    $this->assertStringEndsWith("$module/models/lulu_university.vrm", $settings['model']);
+    $this->assertStringEndsWith("$module/images/drop_university-face.png", $builder->pictureUrl($avatar, NULL, TRUE));
+    $settings = $builder->build($avatar)['#attached']['drupalSettings']['avatar']['avatars']['drop_girl'];
+    $this->assertStringEndsWith("$module/models/drop_university.vrm", $settings['model']);
 
     // Another avatar may use one of them.
     $druplicon = Avatar::load('druplicon');
-    $druplicon->set('model', 'lulu_club');
-    $druplicon->set('picture', 'lulu_club');
-    $this->assertStringEndsWith("$module/images/lulu_club-face.png", $builder->pictureUrl($druplicon, NULL, TRUE));
+    $druplicon->set('model', 'drop_club');
+    $druplicon->set('picture', 'drop_club');
+    $this->assertStringEndsWith("$module/images/drop_club-face.png", $builder->pictureUrl($druplicon, NULL, TRUE));
   }
 
   /**
-   * The update moves avatars from the retired characters to Lulu's versions.
+   * The updates move avatars from retired characters to the drop friends.
    */
   public function testRetiredCharacters(): void {
     require_once \Drupal::service('extension.list.module')->getPath('avatar') . '/avatar.post_update.php';
@@ -212,12 +224,15 @@ final class AvatarTest extends KernelTestBase {
       'picture' => 'avatar:sage',
     ])->save();
     Avatar::create(['id' => 'old_coach', 'label' => 'Old coach', 'model' => 'coach', 'picture' => 'coach'])->save();
+    Avatar::create(['id' => 'old_lulu', 'label' => 'Old Lulu', 'model' => 'lulu_clinic', 'picture' => 'lulu'])->save();
     Avatar::create(['id' => 'own', 'label' => 'Own', 'model' => 'https://example.com/own.vrm', 'picture' => 'druplicon'])->save();
-    avatar_post_update_lulu();
+    avatar_post_update_drop_friends();
     $professor = Avatar::load('old_professor');
-    $this->assertSame('lulu_university', $professor->getModel());
-    $this->assertSame('lulu_university', $professor->get('picture'));
-    $this->assertSame('lulu_club', Avatar::load('old_coach')->getModel());
+    $this->assertSame('drop_university', $professor->getModel());
+    $this->assertSame('drop_university', $professor->get('picture'));
+    $this->assertSame('drop_club', Avatar::load('old_coach')->getModel());
+    $this->assertSame('drop_clinic', Avatar::load('old_lulu')->getModel());
+    $this->assertSame('drop_girl', Avatar::load('old_lulu')->get('picture'));
     $this->assertSame('https://example.com/own.vrm', Avatar::load('own')->getModel());
   }
 

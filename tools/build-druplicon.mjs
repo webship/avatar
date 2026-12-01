@@ -19,7 +19,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // GLTFExporter reads its Blobs with FileReader, which Node does not have.
 globalThis.FileReader ??= class {
@@ -27,7 +27,47 @@ globalThis.FileReader ??= class {
   readAsDataURL(blob) { blob.arrayBuffer().then((r) => { this.result = `data:${blob.type};base64,${Buffer.from(r).toString('base64')}`; this.onloadend?.(); this.onload?.({ target: this }); }); }
 };
 
-const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'models', 'druplicon.vrm');
+// The drop friend's versions for the spaces: the colour of its little top, and what it wears.
+const FRIENDS = {
+  drop_friend: { name: 'Drop friend', body: 0x34ade2, wear: [] },
+  drop_family: { name: 'Drop friend at home', body: 0xf4a261, wear: [] },
+  drop_school: { name: 'Drop friend at school', body: 0x3b82f6, wear: ['pencil', 'book'] },
+  drop_university: { name: 'Professor Drop', body: 0x6d28d9, wear: ['gradcap'], tipRise: 1.3 },
+  drop_company: { name: 'Drop friend at work', body: 0x14b8a6, wear: ['bowtie'] },
+  drop_organization: { name: 'Drop friend the volunteer', body: 0x22c55e, wear: ['pin'] },
+  drop_club: { name: 'Drop friend the coach', body: 0xe11d48, wear: ['sportcap', 'whistle'] },
+  drop_clinic: { name: 'Drop friend the nurse', body: 0x14b8a6, wear: ['nursecap'] },
+  drop_test: { name: 'Drop friend the inspector', body: 0xc8a26b, wear: ['detective', 'magnifier'] },
+};
+// The girl drop friend: a pink drop, candy-pink limbs and eyelashes, in each space's outfit too:
+// drop_girl and drop_<space>_girl.
+const GIRL = { drop: 0xf8bfc8, meridian: 0xfde3e8, dropDeep: 0xef76a6, pupil: 0x4a1f35, blush: 0xff6b93 };
+const GIRL_LOOK = { colors: GIRL, glow: 0.32, tipRise: 0.45 };
+// Candy-pink hair, the colour of the girls' drop family, deeper than the drop so the two read apart.
+const LONG = { style: 'flowing', color: 0xef76a6, deep: 0xe0649a };
+FRIENDS.drop_girl = { name: 'Drop girl', body: 0xef76a6, wear: ['lashes', 'hair'], hair: LONG, ...GIRL_LOOK };
+// The pink Druplicon: the Druplicon exactly, only in the girls' colours.
+FRIENDS.drop_pink = { name: 'Pink Druplicon', wear: [], colors: { ...GIRL, dropDeep: GIRL.drop }, glow: 0.32 };
+// The boy with hair: short hair, the drop's tip a quiff.
+FRIENDS.drop_boy_hair = { name: 'Drop boy with hair', wear: ['hair'], hair: { style: 'short', color: 0x3b2a20 } };
+for (const [key, v] of Object.entries(FRIENDS)) {
+  if (key === 'drop_friend' || key === 'drop_pink' || key.startsWith('drop_girl') || key.startsWith('drop_boy') || key.endsWith('_girl')) continue;
+  const wear = [...v.wear, 'lashes', 'hair'];
+  FRIENDS[`${key}_girl`] = { ...v, ...GIRL_LOOK, hair: LONG, name: v.name.replace('Drop friend', 'Drop girl').replace('Professor Drop', 'Professor Drop (girl)'), wear, colors: GIRL };
+}
+// --friend <name>: the drop friend, between the Druplicon and a cartoon friend: the same drop and
+// infinity eyes as a big head on a small round body, thin soft arms and legs, rosy cheeks and an
+// open smile. Its versions for the spaces are in FRIENDS.
+const FRIEND_AT = process.argv.indexOf('--friend');
+const FRIEND = FRIEND_AT >= 0 ? (process.argv[FRIEND_AT + 1] || 'drop_friend') : '';
+// --list: the drop friends' keywords and names, one a line, for tools/build-friends.mjs and the docs.
+if (process.argv.includes('--list')) {
+  for (const [key, v] of Object.entries(FRIENDS)) console.log(`${key}\t${v.name}`);
+  process.exit(0);
+}
+if (FRIEND && !FRIENDS[FRIEND]) throw new Error(`No drop friend ${FRIEND}: ${Object.keys(FRIENDS).join(', ')}`);
+const VERSION = FRIENDS[FRIEND] || { body: 0, wear: [] };
+const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'models', `${FRIEND || 'druplicon'}.vrm`);
 
 const C = {
   // A lighter, friendlier sky blue, after the inflatable Druplicon at DrupalCon 2015
@@ -38,14 +78,16 @@ const C = {
   glove: 0xf6f8fb,      // white cartoon gloves and shoes, as on the Drupal bobblehead toy
   seam: 0xa9c4dc,       // their outline: white on white would vanish
   white: 0xffffff,      // eyes, nose, smile and the outline
+  blush: 0xffa6c1,      // its rosy cheeks: a soft warm pink that sits well on the blue
   pupil: 0x063f6b,      // the pupils, a deep Drupal blue
   mouth: 0x08243f,      // inside the mouth when it opens, so speech reads at a distance
 };
+Object.assign(C, VERSION.colors || {});
 // The body keeps a little light so it still reads as round in 3D, close to flat colour ("no lighting
 // or skeuomorphic modelling", as the redesign asks). The page's studio light is bright and warm, so
 // the lit colour is set darker and only a little glow is added: measured on the page, the middle of
 // the drop then renders as Drupal blue (#0678be) instead of a pale sky blue.
-const mat = (color, name) => new THREE.MeshStandardMaterial({ color: new THREE.Color(color).multiplyScalar(0.78), emissive: color, emissiveIntensity: 0.15, roughness: 1, metalness: 0, name });
+const mat = (color, name) => new THREE.MeshStandardMaterial({ color: new THREE.Color(color).multiplyScalar(VERSION.glow ? 0.7 : 0.78), emissive: color, emissiveIntensity: VERSION.glow || 0.15, roughness: 1, metalness: 0, name });
 // Truly flat (glTF KHR_materials_unlit): the face and the outline, exactly their colour from any side.
 const flat = (color, name, extra = {}) => new THREE.MeshBasicMaterial({ color, name, ...extra });
 
@@ -77,7 +119,7 @@ const BY = 0.97;   // the bottom of the bulb very slightly flattened, so it sits
 // end (more sideways, a little less up). Negative sideways: in this app the character's +X is on the
 // VIEWER'S LEFT, and the logo's tip sweeps to the viewer's right.
 // Straight up from the centre, as the inflatable stands, rather than the logo's sideways sweep.
-const TIP = { rise: 1.62, bend: -0.03, curl: -0.015, droop: 0.02 };
+const TIP = { rise: VERSION.tipRise || 1.62, bend: -0.03, curl: -0.015, droop: 0.02 };
 // How the drop narrows from the bulb to the tip: flat at the bulb (so the join is smooth), then a
 // clean concave taper to a fine point.
 const TAPER = 1.45;
@@ -121,10 +163,11 @@ const fingerAt = (s, F) => digit(s, [H(F.x), SH, F.z * HS], [1, 0, F.spread], F.
 const thumbAt = (s) => digit(s, [H(THUMB.at[0]), SH + THUMB.at[1] * HS, THUMB.at[2] * HS], THUMB.dir, THUMB.len.map((l) => l * HS));
 
 const root = new THREE.Bone(); root.name = 'Root'; root.userData.world = new THREE.Vector3();
-bone('hips', root, 0, 0.3 + LIFT, 0);
-bone('spine', B.hips, 0, 0.38 + LIFT, 0);
-bone('chest', B.spine, 0, 0.46 + LIFT, 0);
-bone('neck', B.chest, 0, 0.52 + LIFT, 0);
+const SPINE = [0.3 + LIFT, 0.38 + LIFT, 0.46 + LIFT, 0.52 + LIFT];
+bone('hips', root, 0, SPINE[0], 0);
+bone('spine', B.hips, 0, SPINE[1], 0);
+bone('chest', B.spine, 0, SPINE[2], 0);
+bone('neck', B.chest, 0, SPINE[3], 0);
 bone('head', B.neck, 0, DROP.y, 0);
 for (const [side, s] of [['left', 1], ['right', -1]]) {
   bone(`${side}UpperArm`, B.chest, s * ARM.shoulder, SH, 0);
@@ -149,6 +192,27 @@ for (const [side, s] of [['left', 1], ['right', -1]]) {
 const HUMAN = Object.keys(B);
 bone('tip0', B.head, ...tipCentre(0.55).toArray());
 bone('tip1', B.tip0, ...tipCentre(0.85).toArray());
+// Flowing hair, built round a ball head (FH centre, FHR radius) and moved onto the drop's bulb.
+const FH = new THREE.Vector3(0, 0.74, 0);
+const FHR = 0.25;
+const FLOW = { gap: Math.PI * 0.36, top: FH.y + 0.02, len: 0.58 };
+FLOW.thetaStart = FLOW.gap;
+FLOW.thetaLen = Math.PI * 2 - FLOW.gap * 2;
+const flowRadius = (t) => FHR * 1.1 + 0.16 * Math.sin(Math.min(1, t * 1.25) * Math.PI * 0.5);
+const flowPoint = (t, theta) => new THREE.Vector3(Math.sin(theta) * flowRadius(t), FLOW.top - t * FLOW.len, Math.cos(theta) * flowRadius(t) * 0.92 - 0.045);
+const FLOW_CHAINS = 9;
+const FLOW_JOINTS = [0.12, 0.42, 0.72, 1.0];
+const flowTheta = (k) => FLOW.thetaStart + (k / (FLOW_CHAINS - 1)) * FLOW.thetaLen;
+const FLOWK = R / FHR;
+const flowMap = (v) => new THREE.Vector3((v.x - FH.x) * FLOWK, (v.y - FH.y) * FLOWK + DROP.y + 0.02, (v.z - FH.z) * FLOWK);
+const flowUnmap = (v) => new THREE.Vector3(v.x / FLOWK + FH.x, (v.y - DROP.y - 0.02) / FLOWK + FH.y, v.z / FLOWK + FH.z);
+const FLOWING = VERSION.hair && VERSION.hair.style === 'flowing';
+if (FLOWING) {
+  for (let k = 0; k < FLOW_CHAINS; k++) {
+    let parent = B.head;
+    FLOW_JOINTS.forEach((t, j) => { const q = flowMap(flowPoint(t, flowTheta(k))); parent = bone(`hair${k}_${j}`, parent, q.x, q.y, q.z); });
+  }
+}
 
 const boneList = Object.values(B);
 const skeleton = new THREE.Skeleton(boneList);
@@ -282,9 +346,9 @@ function onFace(x, y, lift = 0.004) {
     const base = pos.length / 3;
     for (let i = 0; i <= segs; i++) {
       const s = i / segs;                              // 0 low on the bulb, 1 up towards the tip
-      const y = DROP.y - 0.03 + s * R * 0.95;
-      const ring = y <= DROP.y ? R : ringAt((y - DROP.y) / (R * TIP.rise));
-      const c = tipCentre(Math.max(0, (y - DROP.y) / (R * TIP.rise))).x;
+      const y = DROP.y - 0.03 + s * R * Math.min(0.95, TIP.rise * 0.8);   // inside a short tip too
+      const ring = y <= DROP.y ? R : ringAt(Math.min(1, (y - DROP.y) / (R * TIP.rise)));
+      const c = tipCentre(Math.min(1, Math.max(0, (y - DROP.y) / (R * TIP.rise)))).x;
       const along = c + (x0 / R) * ring * BX * (1 - 0.15 * s);   // keeps its place across the narrowing drop
       const w = w0 * Math.sin(Math.PI * Math.min(1, s * 1.15));   // thin at both ends
       for (const dx of [-w, w]) {
@@ -557,6 +621,259 @@ function chain(joints, blend = 0.02) {
     return [[name, 1]];
   };
 }
+// ---- What a drop friend wears ------------------------------------------------------------------
+// Hats sit on the drop where it narrows into the tip, at the height where the drop is `r` round, so
+// the tip pokes out of the top the way the logo's would. They move with the head.
+const wear = new Set(VERSION.wear);
+const headW = rigid('head');
+// On flowing hair a hat sits on the ball of hair (its centre and radii, measured from the cap of
+// hair), not on the drop under it: seat(r) is the height where the head is r wide.
+const ON_HAIR = Boolean(VERSION.hair && VERSION.hair.style === 'flowing');
+const HAIR_BALL = { y: (FH.y + 0.01 - FH.y) * FLOWK + DROP.y + 0.02, rx: FHR * 1.1 * FLOWK * 1.04, ry: FHR * 1.1 * 1.06 * FLOWK * 1.04 };
+const OVER = ON_HAIR ? HAIR_BALL.rx / R : 1;
+const seat = (r) => (ON_HAIR ? HAIR_BALL.y + HAIR_BALL.ry * Math.sqrt(Math.max(0, 1 - (r * OVER / HAIR_BALL.rx) ** 2)) : heightAt(r));
+/** The height above the bulb where the drop is r wide (along the tip, s from 0 to 1). */
+const heightAt = (r) => { let sAt = 0; for (let k = 0; k <= 200; k++) { const sk = k / 200; if (ringAt(sk) * BX >= r) sAt = sk; } return tipCentre(sAt).y; };
+const solid = (color, name, glow = 0.2) => new THREE.MeshStandardMaterial({ color: new THREE.Color(color).multiplyScalar(0.85), emissive: color, emissiveIntensity: glow, roughness: 0.9, metalness: 0, name });
+const flatGeo = (g) => { if (g.attributes.uv) g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; };
+if (wear.has('heart')) {
+  // A little pink heart on the tip of the drop, swaying with it.
+  const heart = new THREE.Shape();
+  heart.moveTo(0, -0.03); heart.bezierCurveTo(-0.055, 0.005, -0.03, 0.05, 0, 0.022); heart.bezierCurveTo(0.03, 0.05, 0.055, 0.005, 0, -0.03);
+  const g = new THREE.ExtrudeGeometry(heart, { depth: 0.018, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 3, curveSegments: 16 });
+  const at = tipCentre(1);
+  g.translate(at.x, at.y + 0.035, -0.009);
+  add('Heart', g, solid(0xff5c8a, 'Heart', 0.35), rigid('tip1'));
+  outline('HeartOutline', mergeVertices(g.clone()), rigid('tip1'), 0.004, C.white);
+}
+/** A shell over the drop from the height lowAt(angle) up to the tip, `out` proud of it. */
+function shell(lowAt, out = 0.014, rows = 36, cols = 64) {
+  const top = tipCentre(1).y + 0.01; const pos = []; const idx = [];
+  for (let r = 0; r <= rows; r++) {
+    for (let c = 0; c <= cols; c++) {
+      const a = (c / cols) * Math.PI * 2; const y0 = lowAt(a); const y = y0 + (top - y0) * Math.pow(r / rows, 0.85);
+      let ring;
+      if (y <= DROP.y) ring = Math.sqrt(Math.max(0, R * R - ((y - DROP.y) / BY) ** 2));
+      else ring = ringAt(Math.min(1, (y - DROP.y) / (R * TIP.rise)));
+      const tc = y > DROP.y ? tipCentre(Math.min(1, (y - DROP.y) / (R * TIP.rise))) : new THREE.Vector3(0, y, 0);
+      ring = Math.max(0.004, ring + out * (1 - Math.pow(r / rows, 3)));
+      pos.push(tc.x + Math.sin(a) * ring * BX, y, Math.cos(a) * ring * DZ);
+    }
+  }
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const a = r * (cols + 1) + c; const b = a + cols + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+if (wear.has('hair') && FLOWING) {
+  const hairColor = VERSION.hair.color; const hairDeep = VERSION.hair.deep || new THREE.Color(hairColor).multiplyScalar(0.92).getHex();
+  // Built round the ball head, then moved onto the drop; weighed by where each point was.
+  const place = (name, g, material, weightsAt) => {
+    const pos = g.attributes.position;
+    for (let i = 0; i < pos.count; i++) { const q = flowMap(new THREE.Vector3(pos.getX(i), pos.getY(i), pos.getZ(i))); pos.setXYZ(i, q.x, q.y, q.z); }
+    g.computeVertexNormals();
+    return add(name, g, material, (v) => weightsAt(flowUnmap(v)));
+  };
+  // Locks: the radius ripples round the head, so the hair reads as locks, not a shell.
+  const ripple = (theta, y) => 1 + 0.036 * Math.sin(theta * 13 + y * 9) + 0.014 * Math.sin(theta * 29);
+  const hairMat = (color, name) => new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.22, roughness: 0.7, side: THREE.DoubleSide, name });
+  {
+    // The cap of hair over the top: heavy bangs across the forehead, down the sides to the fall.
+    const RC = FHR * 1.1; const cols = 160; const rows = 48; const pos = []; const index = [];
+    for (let c = 0; c <= cols; c++) {
+      const theta = (c / cols) * Math.PI * 2; const a = Math.min(theta, Math.PI * 2 - theta);
+      const curtain = Math.pow(smooth(1.25, 1.9, a), 0.9);
+      const phiMax = 1.08 + 0.05 * smooth(0, 1.2, a) + (2.35 - 1.13) * curtain + (a < 1.3 ? 0.026 * Math.abs(Math.sin(theta * 15)) : 0);
+      for (let r = 0; r <= rows; r++) {
+        const phi = (r / rows) * phiMax; const rr = RC * ripple(theta, phi) * (1 + 0.05 * Math.sin(phi * 3));
+        pos.push(Math.sin(phi) * Math.sin(theta) * rr, Math.cos(phi) * rr * 1.06, Math.sin(phi) * Math.cos(theta) * rr * 0.98);
+      }
+    }
+    for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) { const a = c * (rows + 1) + r; const b = a + rows + 1; index.push(a, a + 1, b, b, a + 1, b + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(index);
+    g.translate(FH.x, FH.y + 0.01, FH.z - 0.005);
+    place('Hair', g, hairMat(hairColor, 'Hair'), () => [['head', 1]]);
+  }
+  {
+    // The long fall: from the temples to the feet, round all but the face, widening as it goes.
+    const rows = 48; const cols = 160; const { gap, thetaStart, thetaLen } = FLOW; const pos = []; const index = [];
+    for (let r = 0; r <= rows; r++) {
+      const t = r / rows; const y = FLOW.top - t * FLOW.len; const flare = flowRadius(t);
+      for (let c = 0; c <= cols; c++) {
+        const theta = thetaStart + (c / cols) * thetaLen; const edge = smooth(gap, gap + 0.6, Math.min(theta, Math.PI * 2 - theta));
+        const rr = flare * (0.92 + 0.08 * edge) * ripple(theta, y) * (1 + 0.045 * t * Math.sin(theta * 7 + t * 5));
+        const yy = r === rows ? y + 0.045 * Math.abs(Math.sin(theta * 9)) : y;
+        pos.push(Math.sin(theta) * rr, yy, Math.cos(theta) * rr * 0.92 - 0.045);
+      }
+    }
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const a = r * (cols + 1) + c; const b = a + cols + 1; index.push(a, b, a + 1, b, b + 1, a + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(index);
+    // Skinned to the two nearest chains round the head, and down each, so the fall swings and trails.
+    place('HairFall', g, hairMat(hairDeep, 'HairFall'), (v) => {
+      let theta = Math.atan2(v.x, (v.z + 0.045) / 0.92); if (theta < 0) theta += Math.PI * 2;
+      const t = Math.min(1, Math.max(0, (FLOW.top - v.y) / FLOW.len));
+      const f = Math.min(FLOW_CHAINS - 1 - 1e-6, Math.max(0, ((theta - FLOW.thetaStart) / FLOW.thetaLen) * (FLOW_CHAINS - 1)));
+      const k0 = Math.floor(f); const a = f - k0;
+      const along = (k) => {
+        let j = -1; for (let q = 0; q < 3; q++) if (t >= FLOW_JOINTS[q] - 0.05) j = q;
+        if (j < 0) return [['head', 1]];
+        const w = smooth(FLOW_JOINTS[j] - 0.05, FLOW_JOINTS[j] + 0.05, t);
+        return [[j === 0 ? 'head' : `hair${k}_${j - 1}`, 1 - w], [`hair${k}_${j}`, w]];
+      };
+      return [...along(k0).map(([b, w]) => [b, w * (1 - a)]), ...along(k0 + 1).map(([b, w]) => [b, w * a])];
+    });
+  }
+}
+if (wear.has('hair') && !FLOWING) {
+  const H2 = VERSION.hair; const hairMat = solid(H2.color, 'Hair', 0.18);
+  // The hairline: high on the forehead (above the eyes), lower at the sides and the back.
+  const brow = EY + 0.085;
+  const sides = EY + 0.02;
+  const back = DROP.y - 0.02;
+  const lowAt = (a) => { const f = (1 + Math.cos(a)) / 2; const w = smooth(0.55, 0.95, f); return brow * w + (Math.cos(a) < 0 ? back : sides) * (1 - w) + (Math.cos(a) < 0 ? 0 : (sides - back) * 0) ; };
+  const g = shell(lowAt, 0.014);
+  const hairW = dropWeights;
+  add('Hair', g, hairMat, hairW);
+  outline('HairOutline', g, hairW, 0.006);
+}
+if (wear.has('bow')) {
+  // A candy-pink bow on the tip of the drop: two loops and a knot, swaying with it.
+  const at = tipCentre(0.93); const bow = [];
+  for (const s2 of [1, -1]) { const loop = new THREE.ConeGeometry(0.045, 0.08, 20); loop.rotateZ(s2 * Math.PI / 2); loop.scale(1, 1, 0.55); loop.translate(at.x + s2 * 0.045, at.y, at.z); bow.push(loop); }
+  const knot = new THREE.SphereGeometry(0.022, 16, 12); knot.translate(at.x, at.y, at.z); bow.push(knot);
+  const g = mergeGeometries(bow.map(flatGeo)); g.computeVertexNormals();
+  add('Bow', g, solid(0xef76a6, 'Bow', 0.35), rigid('tip1'));
+  outline('BowOutline', mergeVertices(g.clone()), rigid('tip1'), 0.004, C.white);
+}
+if (wear.has('lashes')) {
+  // Three lashes at the round outer end of each eye: thick, tapering, curling outwards.
+  const lash = solid(0x2b2230, 'Lashes', 0.1); const parts = [];
+  for (const s2 of [1, -1]) {
+    for (const [dx, dy, a, len] of [[0.148, 0.046, 0.45, 0.042], [0.166, 0.03, 0.85, 0.046], [0.176, 0.01, 1.2, 0.04]]) {
+      const c = onFace(s2 * dx, EY + dy, 0.006);
+      const dir = new THREE.Vector3(Math.sin(s2 * a), Math.cos(a), 0);
+      const tip = c.clone().addScaledVector(dir, len);
+      const mid = c.clone().lerp(tip, 0.5).add(new THREE.Vector3(s2 * 0.008, -0.004, 0.004));
+      parts.push(sweep([c.toArray(), mid.toArray(), tip.toArray()], profile([[0, 0.0055, 0.0045], [1, 0.0015, 0.0015]]), { rows: 10, cols: 8, caps: [0.5, 1] }));
+    }
+  }
+  add('Lashes', mergeGeometries(parts.map(flatGeo)), lash, headW);
+}
+if (wear.has('pencil')) {
+  // A yellow pencil tucked by the tip of the drop, as a pupil keeps one behind an ear.
+  const y = heightAt(0.17); const len = 0.2;
+  const wood = new THREE.CylinderGeometry(0.014, 0.014, len, 6); const tipCone = new THREE.ConeGeometry(0.014, 0.035, 6);
+  tipCone.translate(0, -len / 2 - 0.0175, 0);
+  const rubber = new THREE.CylinderGeometry(0.0145, 0.0145, 0.025, 12); rubber.translate(0, len / 2 + 0.0125, 0);
+  const place = (g) => { g.rotateZ(-1.0); g.translate(0.17, y - 0.01, 0.06); return g; };
+  add('Pencil', place(wood), solid(0xffc83d, 'Pencil', 0.35), headW);
+  add('PencilTip', place(tipCone), solid(0xf1d3a8, 'PencilTip', 0.3), headW);
+  add('PencilRubber', place(rubber), solid(0xf28aa6, 'PencilRubber', 0.3), headW);
+}
+if (wear.has('glasses')) {
+  // Round glasses over the infinity eyes.
+  const frame = solid(0x1e3a8a, 'Glasses', 0.3);
+  for (const s2 of [1, -1]) {
+    const c = onFace(s2 * 0.085, EY, 0.022);
+    const ring = new THREE.TorusGeometry(0.06, 0.007, 12, 48); ring.translate(c.x, c.y, c.z);
+    add(`Glasses${s2}`, ring, frame, headW);
+    const arm = new THREE.CylinderGeometry(0.005, 0.005, 0.12, 8); arm.rotateX(Math.PI / 2);
+    arm.translate(s2 * 0.15, EY, c.z - 0.06);
+    add(`GlassesArm${s2}`, arm, frame, headW);
+  }
+  const bridge = new THREE.TorusGeometry(0.022, 0.006, 8, 16, Math.PI); const bc = onFace(0, EY + 0.01, 0.024);
+  bridge.translate(bc.x, bc.y, bc.z);
+  add('GlassesBridge', bridge, frame, headW);
+}
+if (wear.has('gradcap')) {
+  // A big graduation cap over the whole top of the drop (its tip is short here, under the cap): a
+  // dome that hugs the head, a wide square board on top, and a gold tassel over the side.
+  const top = ON_HAIR ? HAIR_BALL.y + HAIR_BALL.ry + 0.03 : tipCentre(1).y; const y0 = ON_HAIR ? seat(0.2) : heightAt(0.17); const capMat = solid(0x1d2029, 'Cap', 0.08);
+  const rows = 30; const cols = 56; const pos = []; const idx = [];
+  for (let r = 0; r <= rows; r++) {
+    const y = y0 + (top + 0.025 - y0) * (r / rows);
+    let ring = 0;
+    if (ON_HAIR) ring = (HAIR_BALL.rx + 0.03) * Math.sqrt(Math.max(0, 1 - ((y - HAIR_BALL.y) / (HAIR_BALL.ry + 0.03)) ** 2)) + 0.012;
+    else if (y <= DROP.y) ring = Math.sqrt(Math.max(0, R * R - ((y - DROP.y) / BY) ** 2));
+    else ring = ringAt(Math.min(1, (y - DROP.y) / (R * TIP.rise)));
+    if (!ON_HAIR) ring = Math.max(0.03, ring * 1.12 + 0.02);
+    ring = Math.max(0.03, ring);
+    for (let c = 0; c <= cols; c++) { const a = (c / cols) * Math.PI * 2; pos.push(Math.sin(a) * ring * (ON_HAIR ? 1 : BX), y, Math.cos(a) * ring * (ON_HAIR ? 0.97 : DZ)); }
+  }
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const a = r * (cols + 1) + c; const b = a + cols + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+  const dome = new THREE.BufferGeometry(); dome.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); dome.setIndex(idx); dome.computeVertexNormals();
+  const board = new THREE.BoxGeometry(0.82, 0.03, 0.82); board.rotateY(Math.PI / 4); board.rotateX(-0.06); board.translate(0, top + 0.04, 0);
+  const capGeo = mergeGeometries([dome, board].map(flatGeo)); capGeo.computeVertexNormals();
+  add('Cap', capGeo, capMat, headW);
+  outline('CapOutline', mergeVertices(capGeo.clone()), headW, 0.005, C.white);
+  const gold = solid(0xe3b23c, 'Tassel', 0.4);
+  const corner = 0.82 / Math.SQRT2 * 0.97;
+  const button = new THREE.SphereGeometry(0.028, 16, 10); button.scale(1, 0.5, 1); button.translate(0, top + 0.058, 0);
+  const cord = new THREE.CylinderGeometry(0.006, 0.006, 0.2, 8); cord.translate(corner, top - 0.06, 0);
+  const brush = new THREE.ConeGeometry(0.028, 0.1, 12); brush.translate(corner, top - 0.18, 0);
+  add('Tassel', mergeGeometries([button, cord, brush].map(flatGeo)), gold, headW);
+}
+if (wear.has('sportcap')) {
+  // A sports cap: a rounded crown that sits on the drop (the tip pokes out of a hole at its top), a
+  // visor at the front and a button on top.
+  const y = seat(0.25); const capMat = solid(0xe11d48, 'Cap', 0.15);
+  const crown = new THREE.SphereGeometry(1, 48, 24, 0, Math.PI * 2, 0.32, Math.PI / 2 - 0.32);
+  crown.scale(0.32 * OVER, 0.2 * OVER, 0.31 * OVER); crown.translate(0, y - 0.04, 0);
+  const visor = new THREE.CylinderGeometry(0.27, 0.27, 0.016, 40, 1, false, -Math.PI / 2, Math.PI);
+  visor.scale(OVER, 1, 0.8 * OVER); visor.rotateX(0.1); visor.translate(0, y - 0.045, 0.2 * OVER);
+  const capGeo = mergeGeometries([crown, visor].map(flatGeo)); capGeo.computeVertexNormals();
+  add('Cap', capGeo, capMat, headW);
+  outline('CapOutline', mergeVertices(capGeo.clone()), headW, 0.005, C.white);
+}
+if (wear.has('nursecap')) {
+  // A white nurse's cap at the front of the drop, with a teal plus.
+  const y = seat(0.21);
+  const band = new THREE.CylinderGeometry(0.22 * OVER, 0.26 * OVER, 0.13, 40, 1, true, -Math.PI * 0.45, Math.PI * 0.9); band.translate(0, y - 0.01, 0);
+  add('Cap', band, solid(0xffffff, 'Cap', 0.45), headW);
+  outline('CapOutline', band, headW, 0.004, C.seam);
+  const red = solid(0x0d9488, 'Cross', 0.4);   // a teal plus: the red cross emblem is protected
+  const front = 0.255 * OVER;
+  const cy = y - 0.01;
+  const v1 = new THREE.BoxGeometry(0.026, 0.08, 0.006); v1.translate(0, cy, front);
+  const h1 = new THREE.BoxGeometry(0.08, 0.026, 0.006); h1.translate(0, cy, front);
+  add('Cross', mergeGeometries([v1, h1].map(flatGeo)), red, headW);
+}
+if (wear.has('detective')) {
+  // A detective hat: a crown round the drop, a dark band and a wide brim.
+  const y = seat(0.21); const hat = solid(0x6b4f3a, 'Cap', 0.12);
+  const crown = new THREE.CylinderGeometry(0.2 * OVER, 0.235 * OVER, 0.17, 48, 1, false); crown.translate(0, y + 0.04, 0);
+  const brim = new THREE.CylinderGeometry(0.46 * OVER, 0.46 * OVER, 0.014, 56, 1, false); brim.scale(1, 1, 0.9); brim.translate(0, y - 0.04, 0);
+  const capGeo = mergeGeometries([crown, brim].map(flatGeo)); capGeo.computeVertexNormals();
+  add('Cap', capGeo, hat, headW);
+  outline('CapOutline', mergeVertices(capGeo.clone()), headW, 0.005, C.white);
+  const band = new THREE.CylinderGeometry(0.232 * OVER, 0.237 * OVER, 0.035, 48, 1, true); band.translate(0, y - 0.015, 0);
+  add('CapBand', band, solid(0x2e2018, 'CapBand', 0.1), headW);
+}
+// On the little body: a bow tie at the neck, a pin, a whistle on a cord.
+const BODY_Y = DROP.y - 0.25;   // the lower front of the drop, below the smile
+const bodyFront = (x, y) => onFace(x, y, 0.006);
+const chestW = dropWeights;
+if (wear.has('bowtie')) {
+  const at = bodyFront(0, BODY_Y + 0.055); const tie = [];
+  for (const s2 of [1, -1]) { const w = new THREE.ConeGeometry(0.022, 0.04, 16); w.rotateZ(s2 * Math.PI / 2); w.translate(s2 * 0.022, at.y, at.z + 0.01); tie.push(w); }
+  const knot = new THREE.SphereGeometry(0.011, 12, 10); knot.translate(0, at.y, at.z + 0.012); tie.push(knot);
+  add('BowTie', mergeGeometries(tie.map(flatGeo)), solid(0x0f766e, 'BowTie', 0.25), chestW);
+}
+if (wear.has('pin')) {
+  const at = bodyFront(0.05, BODY_Y + 0.04);
+  const pin = new THREE.CylinderGeometry(0.026, 0.026, 0.007, 32); pin.rotateX(Math.PI / 2); pin.translate(at.x, at.y, at.z + 0.002);
+  add('Pin', pin, solid(0x15803d, 'Pin', 0.4), chestW);
+  const heart = new THREE.Shape(); heart.moveTo(0, -0.01); heart.bezierCurveTo(-0.02, 0.002, -0.01, 0.017, 0, 0.006); heart.bezierCurveTo(0.01, 0.017, 0.02, 0.002, 0, -0.01);
+  const hg = new THREE.ShapeGeometry(heart, 12); hg.translate(at.x, at.y, at.z + 0.007);
+  add('PinHeart', hg, solid(0xffffff, 'PinHeart', 0.6), chestW);
+}
+if (wear.has('whistle')) {
+  const at = bodyFront(0, BODY_Y + 0.02);
+  const cord = sweep([-0.1, -0.06, -0.025, 0, 0.025, 0.06, 0.1].map((x) => onFace(x, at.y + 0.075 * (Math.abs(x) / 0.1) ** 1.4, 0.006).toArray()), profile([[0, 0.003, 0.003], [1, 0.003, 0.003]]), { rows: 40, cols: 8 });
+  add('WhistleCord', cord, solid(0xffffff, 'Cord', 0.4), chestW);
+  const w = new THREE.CylinderGeometry(0.015, 0.015, 0.04, 20); w.rotateZ(Math.PI / 2); w.translate(0.012, at.y - 0.01, at.z + 0.012);
+  add('Whistle', w, solid(0xc9ced6, 'Whistle', 0.6), chestW);
+}
+
 const skinned = (g, weightsAt) => skin(g, weightsAt);
 const limb = mat(C.dropDeep, 'Limb');
 const glove = new THREE.MeshStandardMaterial({ color: C.glove, emissive: C.glove, emissiveIntensity: 0.3, roughness: 0.9, metalness: 0, name: 'Glove' });
@@ -567,8 +884,9 @@ for (const [side, s] of [['left', 1], ['right', -1]]) {
   // The arm: soft and chubby, from inside the drop to inside the hand, rounder than a person's.
   const armJoints = [[`${side}UpperArm`, [X(ARM.shoulder), SH, 0]], [`${side}LowerArm`, [X(ARM.elbow), SH, 0]], [`${side}Hand`, [X(ARM.wrist), SH, 0]], [null, [X(ARM.wrist + 0.02), SH, 0]]];
   const armW = chain(armJoints, 0.035);
+  const AK = 1;
   const arm = sweep([[X(0.19), SH, 0], [X(ARM.shoulder), SH, 0], [X(ARM.elbow), SH, 0], [X(ARM.wrist), SH, 0], [X(ARM.wrist + 0.02), SH, 0]],
-    profile([[0, 0.04, 0.04], [0.3, 0.036, 0.035], [0.6, 0.032, 0.031], [0.9, 0.029, 0.028], [1, 0.029, 0.028]]),
+    profile([[0, 0.04, 0.04], [0.3, 0.036, 0.035], [0.6, 0.032, 0.031], [0.9, 0.029, 0.028], [1, 0.029, 0.028]].map(([t, a, b]) => [t, a * AK, b * AK])),
     { rows: 48, cols: 24, caps: [1, 0.6] });
   add(`${side}Arm`, arm, limb, armW);
   outline(`${side}ArmOutline`, arm, armW, 0.007);
@@ -597,6 +915,25 @@ for (const [side, s] of [['left', 1], ['right', -1]]) {
     profile([[0, 0.034, 0.032], [0.6, 0.045, 0.042], [1, 0.047, 0.044]]), { rows: 12, cols: 28, caps: [0.25, 0.25] });
   const gloveGeo = mergeGeometries([hand, skinned(cuff, chain([[`${side}LowerArm`, [X(ARM.wrist - 0.04), SH, 0]], [`${side}Hand`, [X(ARM.wrist), SH, 0]], [null, [X(ARM.wrist + 0.01), SH, 0]]], 0.015))]);
   add(`${side}Hand`, gloveGeo, glove, null);
+  if (wear.has('book') && side === 'left') {
+    // A book in the left hand, its cover in blue.
+    const handW = rigid('leftHand');
+    const cover = new THREE.BoxGeometry(0.12, 0.16, 0.03); cover.translate(X(KNUCKLES + 0.05), SH - 0.06, 0.05);
+    add('Book', cover, solid(0x2563eb, 'Book', 0.3), handW);
+    const pages = new THREE.BoxGeometry(0.11, 0.148, 0.022); pages.translate(X(KNUCKLES + 0.056), SH - 0.06, 0.05);
+    add('BookPages', pages, solid(0xfdfbf5, 'BookPages', 0.5), handW);
+  }
+  if (wear.has('magnifier') && side === 'right') {
+    // A magnifying glass in the right hand, the tool the inspector tests with.
+    const handW = rigid('rightHand');
+    const handle = new THREE.CylinderGeometry(0.014, 0.017, 0.12, 16); handle.rotateZ(Math.PI / 2); handle.translate(X(KNUCKLES + 0.06), SH, 0.02);
+    add('MagnifierHandle', handle, solid(0x5a3a24, 'MagnifierHandle', 0.3), handW);
+    const ring = new THREE.TorusGeometry(0.085, 0.013, 12, 48); ring.translate(X(KNUCKLES + 0.2), SH, 0.02);
+    add('MagnifierRing', ring, solid(0xe3b23c, 'MagnifierRing', 0.5), handW);
+    const lens = new THREE.CircleGeometry(0.08, 48); lens.translate(X(KNUCKLES + 0.2), SH, 0.022);
+    const glass = solid(0xbfe3ff, 'MagnifierLens', 0.1); glass.transparent = true; glass.opacity = 0.45;
+    add('MagnifierLens', lens, glass, handW);
+  }
   outline(`${side}HandOutline`, gloveGeo, null, 0.005, C.seam);
 
   // The leg: blue like the body, sturdy and straight, into the top of the shoe.
@@ -647,7 +984,10 @@ const springBone = {
     name: 'Tip',
     // Springy, a little droop: the tip of a drop in motion.
     joints: ['tip0', 'tip1'].map((n) => ({ node: nodeIndex(n), hitRadius: 0.02, stiffness: 2.4, gravityPower: 0.15, gravityDir: [0, -1, 0], dragForce: 0.35 })),
-  }],
+  },
+  // Hair: soft, heavier, it swings as they move and settles.
+  ...(FLOWING ? Array.from({ length: FLOW_CHAINS }, (_, k) => ({ name: `Hair${k}`, joints: FLOW_JOINTS.map((t, j) => ({ node: nodeIndex(`hair${k}_${j}`), hitRadius: 0.035, stiffness: 1.6, gravityPower: 0.55, gravityDir: [0, -1, 0], dragForce: 0.6 })) })) : []),
+  ],
 };
 const faceNode = nodeIndex('Face');
 const faceMesh = json.meshes[json.nodes[faceNode].mesh];
@@ -659,7 +999,7 @@ json.extensions = {
   VRMC_vrm: {
     specVersion: '1.0',
     meta: {
-      name: 'Druplicon',
+      name: FRIEND ? VERSION.name : 'Druplicon',
       version: '1.0',
       authors: ['Drupal Avatar module contributors'],
       copyrightInformation: 'Druplicon, the Drupal drop, is licensed under the GPL (drupal.org/druplicon). Drupal is a registered trademark of Dries Buytaert.',

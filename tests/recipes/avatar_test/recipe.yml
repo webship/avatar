@@ -10,7 +10,7 @@ config:
   import:
     avatar:
       - avatar.avatar.druplicon
-      - avatar.avatar.lulu
+      - avatar.avatar.drop_girl
   actions:
     avatar.avatar.druplicon:
       setAbilities:

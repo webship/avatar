@@ -7,25 +7,32 @@ and eyes, that remembers the people it knows. Place one with the **Avatar**
 block, or open its own page at `/avatar/{id}`.
 
 The module comes with avatars built in code: the **Druplicon**, the Drupal
-drop (`tools/build-druplicon.mjs`), and **Lulu**, a round pink friend for
-everyone, everywhere, with short pink hair, a button nose and a big smile, her
-name easy to say in any language, with her versions for the places a site
-serves: **Lulu at school** (glasses), **Lulu at university** (a graduation cap
-she can take off with the *Hat off* gesture), **Lulu at work** (a jacket and a
-bow tie), **Lulu the volunteer** (a volunteer's pin), **Lulu the coach** (a
-sports cap and a whistle), **Lulu the nurse** (scrubs and a nurse's cap) and
-**Lulu the inspector** (a detective hat and a magnifying glass)
-(`tools/build-character.mjs`). It also comes with a **scripted mind** that
-answers from keywords you write, so an avatar works with no AI at all.
+drop, the default (`tools/build-druplicon.mjs`), and the **drop friends**, built
+on the Druplicon (`tools/build-druplicon.mjs --friend <keyword>`):
 
-![Lulu](images/lulu-face.png) ![Lulu at school](images/lulu_school-face.png)
-![Lulu at university](images/lulu_university-face.png) ![Lulu at work](images/lulu_company-face.png)
-![Lulu the volunteer](images/lulu_organization-face.png) ![Lulu the coach](images/lulu_club-face.png)
-![Lulu the nurse](images/lulu_clinic-face.png) ![Lulu the inspector](images/lulu_test-face.png)
+- **Drop friend** (blue, the Druplicon's own shape and face), the **Pink
+  Druplicon** (the Druplicon in pink), the **Drop girl** (a round pink head
+  with flowing candy-pink hair that swings as she moves, and eyelashes) and the
+  **Drop boy with hair**.
+- A boy and a girl for each kind of place a site serves: at home, at school
+  (a pencil and a book), at university (**Professor Drop**, a big graduation
+  cap she can take off with the *Hat off* gesture), at work (a bow tie), the
+  volunteer (a pin), the coach (a sports cap and a whistle), the nurse (a
+  nurse's cap with a plus) and the inspector (a detective hat and a
+  magnifying glass).
 
-Avatars that used Cora, Professor Sage, The Explainer, Coach, Nurse or
-Inspector, the characters of 1.0.0-alpha1, move to Lulu and her versions when
-the site runs its updates.
+Each person may change their colors, size and voice in the avatar's *Avatar
+and voice* menu. The module also comes with a **scripted mind** that answers
+from keywords you write, so an avatar works with no AI at all.
+
+![Drop friend](images/drop_friend-face.png) ![Drop girl](images/drop_girl-face.png)
+![Pink Druplicon](images/drop_pink-face.png) ![Drop boy with hair](images/drop_boy_hair-face.png)
+![Professor Drop](images/drop_university-face.png) ![Professor Drop, the girl](images/drop_university_girl-face.png)
+![Drop friend the nurse](images/drop_clinic-face.png) ![Drop girl the inspector](images/drop_test_girl-face.png)
+
+Avatars that used the characters of 1.0.0-alpha1 (Cora, Professor Sage, The
+Explainer, Coach, Nurse, Inspector) or of 1.0.0-alpha2 (Lulu and her versions)
+move to the drop friend in their place when the site runs its updates.
 
 The [AI Avatar](https://www.drupal.org/project/ai_avatar) module gives an avatar a
 Drupal AI mind, ears and voice, and eyes that can see a camera picture.
@@ -33,7 +40,7 @@ Drupal AI mind, ears and voice, and eyes that can see a camera picture.
 ## Features
 
 - **Avatars as configuration**: name, persona, greeting, model (the Druplicon,
-  Lulu and her versions, or any VRM 1.0 file), picture, voice, abilities and mind, at
+  the drop friends, or any VRM 1.0 file), picture, voice, abilities and mind, at
   *Administration » Structure » Avatars*. Recipes can change them with the
   `setAbilities`, `setPeopleSettings`, `setVoice`, `setLook` and `setMind` config actions.
 - **Its look, for the site and for each person**: the size of the stage
@@ -76,7 +83,7 @@ Drupal AI mind, ears and voice, and eyes that can see a camera picture.
 
 *Structure » Avatars » Studio* shows an avatar on its stage. Pick any avatar,
 play every gesture that comes with the module and every move of your own, and
-start a new avatar like the Druplicon, Lulu or one of her versions (the add form
+start a new avatar like the Druplicon or a drop friend (the add form
 opens with that look).
 
 **Moves of your own** (*Structure » Avatars » Moves*) are configuration: a
@@ -204,18 +211,16 @@ remembers about them.
   CI runs them on a fresh Drupal CMS.
 - The Druplicon: `npm install && npm run build:druplicon` writes
   `models/druplicon.vrm`.
-- Lulu and her versions: `npm run
-  build:characters` writes their `models/*.vrm`, from `tools/build-character.mjs` and the pieces it
-  shares in `tools/character-kit.mjs` (a skeleton on VRM humanoid bones,
-  tubes, outlines, a face with the expressions, the VRM export). Add a
-  character there, then its keyword to `AvatarInterface::CHARACTERS`.
+- The drop friends: `npm run build:friends` writes their `models/*.vrm`, from
+  `tools/build-druplicon.mjs --friend <keyword>` (`--list` names them all). Add a
+  version to `FRIENDS` there, then its keyword to `AvatarInterface::CHARACTERS`.
 - Characters of other modules: a module can ship its own character, as
   `models/<name>.vrm`, `images/<name>.png` and `images/<name>-face.png`, and
   avatars name it `<module>:<name>` as their model and picture. Build one from
-  a definition (a JSON file with the keys of the entries of `CHARACTERS` in
-  `tools/build-character.mjs`: colors, hair `long`, `pixie`, `tufts` or `wild`, glasses,
+  a definition (a JSON file read by `tools/build-character.mjs`, with the pieces
+  it shares in `tools/character-kit.mjs`: colors, hair `long`, `pixie`, `tufts` or `wild`, glasses,
   a moustache, a full beard, a shirt or a bow tie, a cap (`true` for a graduation
-  cap, `'sport'` with a visor, `'nurse'` with a red cross, `'detective'` with a brim), a whistle, a magnifier, a
+  cap, `'sport'` with a visor, `'nurse'` with a plus, `'detective'` with a brim), a whistle, a magnifier, a
   pin, and the body: `headScale` (a bigger head), `legScale` (shorter legs), `nose`, `openSmile`, `torso` (the half width and depth of the torso from the hips to the
   shoulders, rounder with a belly or slimmer) and `limbs` (thicker arms and
   legs, 1 is the default)...):

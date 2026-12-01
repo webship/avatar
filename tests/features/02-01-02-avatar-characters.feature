@@ -1,6 +1,6 @@
 Feature: The avatars that come with the module
   As a site builder
-  I want a ready avatar besides the Druplicon: Lulu, a friend for everyone
+  I want a ready avatar besides the Druplicon: the Drop girl
   So that a site can start with a character that fits it
 
   Scenario Outline: Each avatar greets, is drawn and answers what it was taught
@@ -13,5 +13,5 @@ Feature: The avatars that come with the module
     Then the avatar "<id>" should say "<answer>"
 
     Examples:
-      | id   | name | greeting           | answer                                |
-      | lulu | Lulu | Hello! I am Lulu.  | I am Lulu, a friend for everyone      |
+      | id        | name      | greeting                   | answer                                        |
+      | drop_girl | Drop girl | Hello! I am the Drop girl. | I am the Drop girl, a friend of the Druplicon |

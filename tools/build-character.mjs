@@ -1,17 +1,8 @@
-// Builds the avatars that come with the Avatar module besides the Druplicon, from shapes in code:
-//
-// - Lulu (models/lulu.vrm): a round pink friend for everyone, everywhere: a big soft head, short pink
-//   hair with one curl on top, a button nose, a wide open smile, a tiny round body and short legs. Her
-//   name is easy to say in any language.
-// - Lulu's versions for the spaces (models/lulu_<space>.vrm): the same friend dressed for a school
-//   (glasses), a university (a graduation cap), a company (a jacket and a bow tie), an organization
-//   (a volunteer's pin), a club (a sports cap and a whistle), a clinic (scrubs and a nurse's cap) and
-//   a test team (a detective hat and a magnifying glass).
-//
-// All are original characters made for this module, licensed under the GPL like it: cartoon people on
-// VRM humanoid bones (fingers included), with the same expressions as the Druplicon, so every move
-// works with them. The options a definition may use (hair styles, hats, glasses, a whistle, a pin, a
-// bigger head, shorter legs…) are kept for the characters of other modules: see the JSON form below.
+// Builds characters of other modules from a definition (a JSON file, see the end of this file):
+// cartoon people on VRM humanoid bones (fingers included), with the same expressions as the
+// Druplicon, so every move works with them. The options a definition may use: hair styles, hats,
+// glasses, a whistle, a pin, a bigger head, shorter legs and more. The characters that come with
+// the Avatar module are the Druplicon and the drop friends: tools/build-druplicon.mjs.
 //
 //   npm install && npm run build:characters            (or: node tools/build-character.mjs cora)
 import path from 'node:path';
@@ -22,40 +13,8 @@ import { createKit, smooth, EXPRESSIONS } from './character-kit.mjs';
 
 const MODELS_OUT = { dir: path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'models') };
 
-// Lulu, the round pink friend for everyone, everywhere; the spaces dress her their own way.
-const CHARACTERS_LULU = {
-  name: 'Lulu',
-  file: 'lulu.vrm',
-  // A round pink friend for everyone, everywhere: a big soft head, short pink hair with one curl
-  // on top, a button nose, a wide smile, a tiny round body and thin arms and legs. Her name is
-  // easy to say in any language.
-  C: { skin: 0xffc9d2, skinDeep: 0xf2a7b6, blush: 0xff7f9f, hair: 0xff8fab, hairDeep: 0xf06292, clip: 0,
-    top: 0xffb3c1, collar: 0xffb3c1, skirt: 0, legs: 0xffc9d2, shoes: 0xff8fab,
-    iris: 0x3a2433, pupil: 0x1a0f17, sclera: 0xffffff, brow: 0xd6668a, lips: 0xd6336c, mouth: 0x7a1f3d,
-    nose: 0xf28aa6, outline: 0x5b3a4a },
-  hair: 'pixie', glasses: false, beard: false, moustache: false, skirt: false, bowTie: false, blush: true,
-  headScale: 1.45, legScale: 0.55, eyeScale: 1.3, smile: 2.2, nose: 2.2, openSmile: true, limbs: 0.62, baggy: 0.6,
-  torso: [[0, 0.1, 0.09], [0.35, 0.124, 0.11], [0.68, 0.112, 0.098], [0.9, 0.08, 0.07], [1, 0.04, 0.035]],
-};
-
-const CHARACTERS = {
-  lulu: CHARACTERS_LULU,
-  ...luluVersions(),
-};
-
-/** Lulu dressed for each space: her face, hair and shape, with the space's clothes and tools. */
-function luluVersions() {
-  const v = (key, name, colors, extra) => [key, { ...CHARACTERS_LULU, name, file: `${key}.vrm`, C: { ...CHARACTERS_LULU.C, ...colors }, ...extra }];
-  return Object.fromEntries([
-    v('lulu_school', 'Lulu at school', { top: 0x3b82f6, collar: 0xffffff, legs: 0xffc9d2, shoes: 0x1e40af, glasses: 0x1e3a8a }, { glasses: true }),
-    v('lulu_university', 'Lulu at university', { top: 0x6d28d9, collar: 0xffffff, lapel: 0x5b21b6, shoes: 0x3b0764, cap: 0x1d2029, tassel: 0xf59e0b, button: 0xf59e0b }, { cap: true, shirt: true }),
-    v('lulu_company', 'Lulu at work', { top: 0x14b8a6, collar: 0xffffff, lapel: 0x0f766e, shoes: 0x134e4a, bowTie: 0x0f766e, button: 0xffffff }, { bowTie: true, shirt: true }),
-    v('lulu_organization', 'Lulu the volunteer', { top: 0x22c55e, collar: 0xffffff, shoes: 0x166534, pin: 0x15803d }, { pin: true }),
-    v('lulu_club', 'Lulu the coach', { top: 0xe11d48, collar: 0xffffff, shoes: 0xffffff, cap: 0xe11d48, tassel: 0xf4f4f5, button: 0xf4f4f5 }, { cap: 'sport', whistle: true }),
-    v('lulu_clinic', 'Lulu the nurse', { top: 0x14b8a6, collar: 0x14b8a6, shoes: 0xffffff, cap: 0xffffff, tassel: 0xdc2626, button: 0xffffff }, { cap: 'nurse' }),
-    v('lulu_test', 'Lulu the inspector', { top: 0xc8a26b, collar: 0xffffff, lapel: 0xa5814f, shoes: 0x4a2f1f, cap: 0x6b4f3a, tassel: 0x2e2018, button: 0x5a3a24 }, { cap: 'detective', magnifier: true, shirt: true }),
-  ]);
-}
+// The characters a definition file adds (see the end of this file).
+const CHARACTERS = {};
 
 async function build(key) {
   const P = CHARACTERS[key];
@@ -603,7 +562,7 @@ async function build(key) {
 const args = process.argv.slice(2);
 const outAt = args.indexOf('--out');
 if (outAt >= 0) { MODELS_OUT.dir = path.resolve(args[outAt + 1]); args.splice(outAt, 2); }
-for (const arg of (args.length ? args : Object.keys(CHARACTERS))) {
+for (const arg of args) {
   if (arg.endsWith('.json')) {
     const def = JSON.parse((await import('node:fs')).readFileSync(arg, 'utf8'));
     for (const [k, v] of Object.entries(def.C || {})) if (typeof v === 'string' && v.startsWith('#')) def.C[k] = parseInt(v.slice(1), 16);

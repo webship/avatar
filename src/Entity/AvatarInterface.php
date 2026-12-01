@@ -19,26 +19,46 @@ interface AvatarInterface extends ConfigEntityInterface {
    */
   const CHARACTERS = [
     'druplicon' => 'Druplicon',
-    'lulu' => 'Lulu',
-    'lulu_school' => 'Lulu at school',
-    'lulu_university' => 'Lulu at university',
-    'lulu_company' => 'Lulu at work',
-    'lulu_organization' => 'Lulu the volunteer',
-    'lulu_club' => 'Lulu the coach',
-    'lulu_clinic' => 'Lulu the nurse',
-    'lulu_test' => 'Lulu the inspector',
+    'drop_friend' => 'Drop friend',
+    'drop_family' => 'Drop friend at home',
+    'drop_school' => 'Drop friend at school',
+    'drop_university' => 'Professor Drop',
+    'drop_company' => 'Drop friend at work',
+    'drop_organization' => 'Drop friend the volunteer',
+    'drop_club' => 'Drop friend the coach',
+    'drop_clinic' => 'Drop friend the nurse',
+    'drop_test' => 'Drop friend the inspector',
+    'drop_girl' => 'Drop girl',
+    'drop_pink' => 'Pink Druplicon',
+    'drop_boy_hair' => 'Drop boy with hair',
+    'drop_family_girl' => 'Drop girl at home',
+    'drop_school_girl' => 'Drop girl at school',
+    'drop_university_girl' => 'Professor Drop (girl)',
+    'drop_company_girl' => 'Drop girl at work',
+    'drop_organization_girl' => 'Drop girl the volunteer',
+    'drop_club_girl' => 'Drop girl the coach',
+    'drop_clinic_girl' => 'Drop girl the nurse',
+    'drop_test_girl' => 'Drop girl the inspector',
   ];
 
   /**
    * The characters of earlier versions and the one that takes each place.
    */
   const RETIRED = [
-    'cora' => 'lulu',
-    'sage' => 'lulu_university',
-    'explainer' => 'lulu_university',
-    'coach' => 'lulu_club',
-    'nurse' => 'lulu_clinic',
-    'inspector' => 'lulu_test',
+    'cora' => 'drop_girl',
+    'sage' => 'drop_university',
+    'explainer' => 'drop_university',
+    'coach' => 'drop_club',
+    'nurse' => 'drop_clinic',
+    'inspector' => 'drop_test',
+    'lulu' => 'drop_girl',
+    'lulu_school' => 'drop_school',
+    'lulu_university' => 'drop_university',
+    'lulu_company' => 'drop_company',
+    'lulu_organization' => 'drop_organization',
+    'lulu_club' => 'drop_club',
+    'lulu_clinic' => 'drop_clinic',
+    'lulu_test' => 'drop_test',
   ];
 
   /**
