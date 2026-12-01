@@ -41,7 +41,8 @@ const FRIENDS = {
 };
 // The girl drop friend: a pink drop, candy-pink limbs and eyelashes, in each space's outfit too:
 // drop_girl and drop_<space>_girl.
-const GIRL = { drop: 0xf8bfc8, meridian: 0xfde3e8, dropDeep: 0xef76a6, pupil: 0x4a1f35, blush: 0xff6b93 };
+// One colour from head to toe: the arms, legs and gloves follow the body; the shoes stay white.
+const GIRL = { drop: 0xf8bfc8, meridian: 0xfde3e8, dropDeep: 0xf8bfc8, glove: 0xf8bfc8, gloveSeam: 0xe08aa6, pupil: 0x4a1f35, blush: 0xff6b93 };
 const GIRL_LOOK = { colors: GIRL, glow: 0.32, tipRise: 0.45 };
 // Candy-pink hair, the colour of the girls' drop family, deeper than the drop so the two read apart.
 const LONG = { style: 'flowing', color: 0xef76a6, deep: 0xe0649a };
@@ -877,6 +878,9 @@ if (wear.has('whistle')) {
 const skinned = (g, weightsAt) => skin(g, weightsAt);
 const limb = mat(C.dropDeep, 'Limb');
 const glove = new THREE.MeshStandardMaterial({ color: C.glove, emissive: C.glove, emissiveIntensity: 0.3, roughness: 0.9, metalness: 0, name: 'Glove' });
+// The shoes stay white: their own material only when a version colours the gloves,
+// so the Druplicon builds exactly as before.
+const shoe = C.glove === 0xf6f8fb ? glove : new THREE.MeshStandardMaterial({ color: 0xf6f8fb, emissive: 0xf6f8fb, emissiveIntensity: 0.3, roughness: 0.9, metalness: 0, name: 'Shoe' });
 
 for (const [side, s] of [['left', 1], ['right', -1]]) {
   const X = (x) => s * x;
@@ -934,7 +938,7 @@ for (const [side, s] of [['left', 1], ['right', -1]]) {
     const glass = solid(0xbfe3ff, 'MagnifierLens', 0.1); glass.transparent = true; glass.opacity = 0.45;
     add('MagnifierLens', lens, glass, handW);
   }
-  outline(`${side}HandOutline`, gloveGeo, null, 0.005, C.seam);
+  outline(`${side}HandOutline`, gloveGeo, null, 0.005, C.gloveSeam || C.seam);
 
   // The leg: blue like the body, sturdy and straight, into the top of the shoe.
   const lx = X(LEG.x);
@@ -951,7 +955,7 @@ for (const [side, s] of [['left', 1], ['right', -1]]) {
   const shoeGeo = sweep([[lx, 0.05, -0.07], [lx, 0.06, 0.0], [X(LEG.x + 0.008), 0.055, 0.1], [X(LEG.x + 0.012), 0.05, 0.19]],
     profile([[0, 0.052, 0.05], [0.3, 0.056, 0.058], [0.65, 0.068, 0.052], [0.85, 0.074, 0.052], [1, 0.07, 0.048]]),
     { ref: [1, 0, 0], rows: 44, cols: 32, caps: [1, 1], clampY: 0.004 });
-  add(`${side}Shoe`, shoeGeo, glove, footW);
+  add(`${side}Shoe`, shoeGeo, shoe, footW);
   outline(`${side}ShoeOutline`, shoeGeo, footW, 0.006, C.seam);
 }
 
