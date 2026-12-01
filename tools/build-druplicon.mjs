@@ -68,7 +68,10 @@ if (process.argv.includes('--list')) {
 }
 if (FRIEND && !FRIENDS[FRIEND]) throw new Error(`No drop friend ${FRIEND}: ${Object.keys(FRIENDS).join(', ')}`);
 const VERSION = FRIENDS[FRIEND] || { body: 0, wear: [] };
-const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'models', `${FRIEND || 'druplicon'}.vrm`);
+// --out <dir>: where the model goes; by default this module's models folder. Another module
+// (Avatar Space) builds the friends it ships into its own folder.
+const OUT_AT = process.argv.indexOf('--out');
+const OUT = path.join(OUT_AT >= 0 ? path.resolve(process.argv[OUT_AT + 1]) : path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'models'), `${FRIEND || 'druplicon'}.vrm`);
 
 const C = {
   // A lighter, friendlier sky blue, after the inflatable Druplicon at DrupalCon 2015

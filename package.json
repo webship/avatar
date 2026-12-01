@@ -12,7 +12,7 @@
     "test:dry": "node ./node_modules/@cucumber/cucumber/bin/cucumber.js --config cucumber.js --dry-run",
     "build:druplicon": "node tools/build-druplicon.mjs",
     "build:characters": "node tools/build-character.mjs",
-    "build:friends": "node tools/build-friends.mjs"
+    "build:friends": "node tools/build-druplicon.mjs --friend drop_pink"
   },
   "devDependencies": {
     "@webship-js/drupal-cms-steps": "^2.2.5",

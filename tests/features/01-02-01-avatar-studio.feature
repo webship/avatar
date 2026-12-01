@@ -30,6 +30,6 @@ Feature: The avatar studio
   Scenario: A new avatar starts like one that comes with the module
     Given I am a logged in user with the "Webmaster" user
     When I go to "/admin/structure/avatar/studio"
-     And I click "Like Drop friend at school"
-    Then the "Model" field should contain "drop_school"
-     And the "Picture" field should contain "drop_school"
+     And I click "Like Pink Druplicon"
+    Then the "Model" field should contain "drop_pink"
+     And the "Picture" field should contain "drop_pink"

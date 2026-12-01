@@ -6,33 +6,25 @@ Talking avatars that site builders manage: a 3D character with a voice, ears
 and eyes, that remembers the people it knows. Place one with the **Avatar**
 block, or open its own page at `/avatar/{id}`.
 
-The module comes with avatars built in code: the **Druplicon**, the Drupal
-drop, the default (`tools/build-druplicon.mjs`), and the **drop friends**, built
-on the Druplicon (`tools/build-druplicon.mjs --friend <keyword>`):
+The module comes with two avatars built in code (`tools/build-druplicon.mjs`):
+the **Druplicon**, the Drupal drop, the default, and the **Pink Druplicon**,
+its sister: the same drop, pink from head to toe.
 
-- **Drop friend** (blue, the Druplicon's own shape and face), the **Pink
-  Druplicon** (the Druplicon in pink), the **Drop girl** (a round pink head
-  with flowing candy-pink hair that swings as she moves, and eyelashes) and the
-  **Drop boy with hair**.
-- A boy and a girl for each kind of place a site serves: at home, at school
-  (a pencil and a book), at university (**Professor Drop**, a big graduation
-  cap she can take off with the *Hat off* gesture), at work (a bow tie), the
-  volunteer (a pin), the coach (a sports cap and a whistle), the nurse (a
-  nurse's cap with a plus) and the inspector (a detective hat and a
-  magnifying glass).
+![Druplicon](images/druplicon-face.png) ![Pink Druplicon](images/drop_pink-face.png)
 
 Each person may change their colors, size and voice in the avatar's *Avatar
 and voice* menu. The module also comes with a **scripted mind** that answers
 from keywords you write, so an avatar works with no AI at all.
 
-![Drop friend](images/drop_friend-face.png) ![Drop girl](images/drop_girl-face.png)
-![Pink Druplicon](images/drop_pink-face.png) ![Drop boy with hair](images/drop_boy_hair-face.png)
-![Professor Drop](images/drop_university-face.png) ![Professor Drop, the girl](images/drop_university_girl-face.png)
-![Drop friend the nurse](images/drop_clinic-face.png) ![Drop girl the inspector](images/drop_test_girl-face.png)
+The same builder makes **drop friends** on the Druplicon for other modules to
+ship: `node tools/build-friends.mjs --out <dir> <keyword>` (the presets:
+`node tools/build-druplicon.mjs --list`), with hats, hair and colors. Avatar
+Space ships a boy and a girl for each of its spaces this way, and an avatar
+uses one as `<module>:<keyword>`.
 
 Avatars that used the characters of 1.0.0-alpha1 (Cora, Professor Sage, The
 Explainer, Coach, Nurse, Inspector) or of 1.0.0-alpha2 (Lulu and her versions)
-move to the drop friend in their place when the site runs its updates.
+move to the Druplicon or the Pink Druplicon when the site runs its updates.
 
 The [AI Avatar](https://www.drupal.org/project/ai_avatar) module gives an avatar a
 Drupal AI mind, ears and voice, and eyes that can see a camera picture.
@@ -40,7 +32,7 @@ Drupal AI mind, ears and voice, and eyes that can see a camera picture.
 ## Features
 
 - **Avatars as configuration**: name, persona, greeting, model (the Druplicon,
-  the drop friends, or any VRM 1.0 file), picture, voice, abilities and mind, at
+  the Pink Druplicon, another module's character, or any VRM 1.0 file), picture, voice, abilities and mind, at
   *Administration » Structure » Avatars*. Recipes can change them with the
   `setAbilities`, `setPeopleSettings`, `setVoice`, `setLook` and `setMind` config actions.
 - **Its look, for the site and for each person**: the size of the stage
@@ -83,7 +75,7 @@ Drupal AI mind, ears and voice, and eyes that can see a camera picture.
 
 *Structure » Avatars » Studio* shows an avatar on its stage. Pick any avatar,
 play every gesture that comes with the module and every move of your own, and
-start a new avatar like the Druplicon or a drop friend (the add form
+start a new avatar like the Druplicon or the Pink Druplicon (the add form
 opens with that look).
 
 **Moves of your own** (*Structure » Avatars » Moves*) are configuration: a
@@ -211,9 +203,10 @@ remembers about them.
   CI runs them on a fresh Drupal CMS.
 - The Druplicon: `npm install && npm run build:druplicon` writes
   `models/druplicon.vrm`.
-- The drop friends: `npm run build:friends` writes their `models/*.vrm`, from
-  `tools/build-druplicon.mjs --friend <keyword>` (`--list` names them all). Add a
-  version to `FRIENDS` there, then its keyword to `AvatarInterface::CHARACTERS`.
+- The Pink Druplicon: `npm run build:friends` writes `models/drop_pink.vrm`.
+- Drop friends for another module: `node tools/build-friends.mjs --out <dir>
+  <keyword>` (`tools/build-druplicon.mjs --list` names the presets in
+  `FRIENDS`).
 - Characters of other modules: a module can ship its own character, as
   `models/<name>.vrm`, `images/<name>.png` and `images/<name>-face.png`, and
   avatars name it `<module>:<name>` as their model and picture. Build one from

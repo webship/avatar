@@ -25,6 +25,15 @@ function avatar_post_update_drop_friends(): string {
 }
 
 /**
+ * Moves avatars from the drop friends to the Druplicon or the Pink Druplicon.
+ *
+ * The module ships these two only; Avatar Space ships the spaces' own.
+ */
+function avatar_post_update_two_druplicons(): string {
+  return _avatar_move_retired();
+}
+
+/**
  * Moves every avatar that uses a retired character to the one in its place.
  */
 function _avatar_move_retired(): string {
@@ -45,6 +54,6 @@ function _avatar_move_retired(): string {
     }
   }
   return $moved
-    ? (string) t('Moved to the drop friends: @list.', ['@list' => implode(', ', $moved)])
+    ? (string) t('Moved to the Druplicon or the Pink Druplicon: @list.', ['@list' => implode(', ', $moved)])
     : (string) t('No avatar used a retired character.');
 }
