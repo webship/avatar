@@ -237,6 +237,17 @@ final class AvatarTest extends KernelTestBase {
   }
 
   /**
+   * The module's own moves come with it: welcome, count facts, eureka, glitch.
+   */
+  public function testOwnMoves(): void {
+    \Drupal::service('config.installer')->installOptionalConfig();
+    $storage = \Drupal::entityTypeManager()->getStorage('avatar_move');
+    foreach (['welcome', 'countfacts', 'eureka', 'glitch'] as $id) {
+      $this->assertNotNull($storage->load($id), "The $id move comes with the module.");
+    }
+  }
+
+  /**
    * The look: a size and colors by part, cleaned, set by recipes, on the page.
    */
   public function testLook(): void {

@@ -82,7 +82,7 @@ class AvatarMoveTest extends KernelTestBase {
     $this->assertSame('avatar.move.happy_jump', $move->getConfigDependencyName());
 
     $moves = \Drupal::service('avatar.builder')->moves();
-    $this->assertSame(['happy_jump'], array_keys($moves));
+    $this->assertSame(['countfacts', 'eureka', 'glitch', 'happy_jump', 'welcome'], array_keys($moves));
     $this->assertSame(10.0, $moves['happy_jump']['duration']);
     $this->assertSame(['spine' => [-0.1, 0.0, 0.0]], $moves['happy_jump']['keyframes'][0]['bones']);
 

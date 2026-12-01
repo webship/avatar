@@ -50,7 +50,7 @@ Drupal AI mind, ears and voice, and eyes that can see a camera picture.
   themselves in the avatar's *Avatar and voice* menu; their choices are kept
   in their browser, and *Back to the site's look* clears them.
 - **A 3D stage**: three.js and three-vrm, idle breathing, blinking, a mouth
-  that follows the voice, gestures (wave, nod, think, explain, point...) and
+  that follows the voice, 85 moves for every character, from a wave, a nod and a shrug to a dance, a spin, a peekaboo, a yawn and a salute, some with a little prop by the head or in a hand (stars, hearts, music notes, a book, a magnifier, a telescope, a globe, a rocket) and
   a flying pose for an avatar that flies over the page (the AI Avatar
   chatbot does). People who ask for reduced motion see it still; a browser
   that cannot draw in 3D gets a picture, and everything else works the same.
