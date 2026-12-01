@@ -230,13 +230,13 @@ final class AvatarTest extends KernelTestBase {
    */
   public function testLook(): void {
     $avatar = Avatar::load('druplicon');
-    $this->assertSame(['size' => 'medium', 'colors' => []], $avatar->getLook());
+    $this->assertSame(['size' => 'medium', 'colors' => [], 'characters' => []], $avatar->getLook());
 
     $avatar->setLook([
       'size' => 'huge',
       'colors' => ['Hair' => '#FF8FAB', 'Top' => 'red', '' => '#000000'],
     ]);
-    $this->assertSame(['size' => 'huge', 'colors' => ['Hair' => '#ff8fab']], $avatar->getLook());
+    $this->assertSame(['size' => 'huge', 'colors' => ['Hair' => '#ff8fab'], 'characters' => []], $avatar->getLook());
     $avatar->setLook(['size' => 'enormous']);
     $this->assertSame('medium', $avatar->getLook()['size']);
     $this->assertSame(['Hair' => '#ff8fab'], $avatar->getLook()['colors']);
@@ -250,6 +250,21 @@ final class AvatarTest extends KernelTestBase {
     $look = Avatar::load('druplicon')->getLook();
     $this->assertSame('small', $look['size']);
     $this->assertSame(['Hair' => '#ff8fab', 'Body' => '#0678be'], $look['colors']);
+
+    // Other characters a person may pick: the module's own, or another
+    // module's, never the avatar's own model, eight at most.
+    $avatar = Avatar::load('druplicon');
+    $avatar->setLook(['characters' => ['drop_pink', 'druplicon', 'no such one', 'other_module:hero']]);
+    $this->assertSame(['drop_pink', 'other_module:hero'], $avatar->getLook()['characters']);
+    $this->assertSame('Pink Druplicon', \Drupal::service('avatar.builder')->availableCharacters()['drop_pink']);
+    $avatar->setLook(['characters' => ['drop_pink']]);
+    $avatar->save();
+    $characters = \Drupal::service('avatar.builder')->build(Avatar::load('druplicon'))['#attached']['drupalSettings']['avatar']['avatars']['druplicon']['characters'];
+    $this->assertSame(['druplicon', 'drop_pink'], array_column($characters, 'id'));
+    $this->assertSame('Pink Druplicon', $characters[1]['label']);
+    $this->assertStringEndsWith('/models/drop_pink.vrm', $characters[1]['model']);
+    $this->assertStringEndsWith('/images/drop_pink-face.png', $characters[1]['icon']);
+    $look = Avatar::load('druplicon')->getLook();
 
     // The page gets it with the avatar's settings.
     $settings = \Drupal::service('avatar.builder')->build(Avatar::load('druplicon'))['#attached']['drupalSettings']['avatar']['avatars']['druplicon'];

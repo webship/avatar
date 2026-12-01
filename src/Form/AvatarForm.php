@@ -177,6 +177,13 @@ class AvatarForm extends EntityForm {
       '#default_value' => implode("\n", array_map(fn ($part, $color) => "$part | $color", array_keys($look['colors']), $look['colors'])),
       '#rows' => 4,
     ];
+    $form['look']['characters'] = [
+      '#type' => 'checkboxes',
+      '#title' => $this->t('Other characters a person may pick'),
+      '#description' => $this->t('Each person may switch to one of these in the "Avatar and voice" menu, such as the girl of a boy guide. The mind, voice and abilities stay the same.'),
+      '#options' => $this->builder->availableCharacters(),
+      '#default_value' => $look['characters'],
+    ];
 
     $form['abilities'] = [
       '#type' => 'details',
@@ -458,7 +465,11 @@ class AvatarForm extends EntityForm {
         $colors[$part] = strtolower($color);
       }
     }
-    $entity->set('look', ['size' => (string) ($values['look']['size'] ?? 'medium'), 'colors' => $colors]);
+    $entity->set('look', [
+      'size' => (string) ($values['look']['size'] ?? 'medium'),
+      'colors' => $colors,
+      'characters' => array_values(array_filter((array) ($values['look']['characters'] ?? []))),
+    ]);
     $abilities = $values['abilities'];
     $entity->set('abilities', [
       'speaking' => (bool) $abilities['speaking'],

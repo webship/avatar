@@ -164,8 +164,9 @@ interface AvatarInterface extends ConfigEntityInterface {
   /**
    * The look: the size of the stage and the colors of parts of the character.
    *
-   * @return array{size: string, colors: array<string, string>}
-   *   The size, one of the keys of SIZES, and colors as #rrggbb by part.
+   * @return array{size: string, colors: array<string, string>, characters: string[]}
+   *   The size, one of the keys of SIZES, colors as #rrggbb by part, and the
+   *   other characters a person may pick for the avatar.
    */
   public function getLook(): array;
 

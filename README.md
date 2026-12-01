@@ -13,7 +13,9 @@ its sister: the same drop, pink from head to toe.
 ![Druplicon](images/druplicon-face.png) ![Pink Druplicon](images/drop_pink-face.png)
 
 Each person may change their colors, size and voice in the avatar's *Avatar
-and voice* menu. The module also comes with a **scripted mind** that answers
+and voice* menu, and pick another character the site offers for the avatar
+(*Other characters a person may pick* in the avatar form), such as the girl
+of a boy guide. The module also comes with a **scripted mind** that answers
 from keywords you write, so an avatar works with no AI at all.
 
 The same builder makes **drop friends** on the Druplicon for other modules to

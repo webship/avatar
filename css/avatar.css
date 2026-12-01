@@ -254,3 +254,12 @@
 .avatar__settings-reset {
   justify-self: start;
 }
+.avatar__chip--character {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.avatar__chip--character img {
+  border-radius: 50%;
+  background: #fff;
+}

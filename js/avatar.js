@@ -81,6 +81,7 @@
         this.send(this.input.value);
       });
       this.look = this.mergedLook();
+      this.applyCharacter();
       this.applySize();
       this.setUpMute();
       this.setUpSettings();
@@ -114,7 +115,7 @@
       try {
         const module = await import(this.settings.stage);
         this.stage = await module.createStage(this.canvas, {
-          model: this.settings.model,
+          model: this.model || this.settings.model,
           colors: this.look.colors,
           moves: Boolean(this.abilities.moves) && !still,
           customMoves:
@@ -330,7 +331,39 @@
         size: own.size || site.size || 'medium',
         colors: { ...(site.colors || {}), ...(own.colors || {}) },
         voice: own.voice || '',
+        character: own.character || '',
       };
+    }
+
+    /**
+     * Uses the character the person picked, when the site offers it.
+     */
+    applyCharacter() {
+      const list = this.settings.characters || [];
+      const picked =
+        list.find((one) => one.id === this.look.character) || list[0];
+      // Kept on the avatar, not written into its settings: Drupal merges the
+      // page's settings again when a part of the page loads, which would put
+      // the site's character back.
+      if (picked) {
+        this.model = picked.model;
+        if (this.fallback) {
+          this.fallback.src = picked.picture;
+        }
+      }
+    }
+
+    /**
+     * Draws the stage again, with the character now picked.
+     */
+    reloadStage() {
+      if (this.stage) {
+        this.stage.dispose();
+        this.stage = null;
+      }
+      this.root.classList.remove('avatar--ready');
+      this.applyCharacter();
+      this.loadStage();
     }
 
     applySize() {
@@ -396,6 +429,35 @@
         panel.append(box);
         return box;
       };
+
+      const characters = this.settings.characters || [];
+      if (characters.length > 1) {
+        const characterBox = group(Drupal.t('Character'));
+        characters.forEach((one, i) => {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'avatar__chip avatar__chip--character';
+          const picked = this.look.character || characters[0].id;
+          chip.setAttribute('aria-pressed', String(picked === one.id));
+          const face = document.createElement('img');
+          face.src = one.icon;
+          face.alt = '';
+          face.width = 28;
+          face.height = 28;
+          chip.append(face, ` ${one.label}`);
+          chip.addEventListener('click', () => {
+            this.saveOwnLook({
+              ...this.ownLook(),
+              character: i === 0 ? '' : one.id,
+            });
+            this.reloadStage();
+            // The parts to color are the new character's: fill the menu again
+            // once it is drawn.
+            setTimeout(() => this.fillSettings(panel), 1500);
+          });
+          characterBox.append(chip);
+        });
+      }
 
       const sizeBox = group(Drupal.t('Size'));
       Object.entries(sizes).forEach(([key, name]) => {
@@ -473,8 +535,12 @@
       reset.className = 'avatar__settings-reset button button--small';
       reset.textContent = Drupal.t("Back to the site's look");
       reset.addEventListener('click', () => {
+        const hadCharacter = Boolean(this.look.character);
         this.saveOwnLook({});
         this.applySize();
+        if (hadCharacter) {
+          this.reloadStage();
+        }
         if (this.stage && this.stage.colorParts) {
           this.stage
             .colorParts()

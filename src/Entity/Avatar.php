@@ -309,9 +309,19 @@ class Avatar extends ConfigEntityBase implements AvatarInterface {
         $colors[mb_substr($part, 0, 24)] = strtolower((string) $color);
       }
     }
+    // Other characters a person may pick for this avatar: the module's own,
+    // or "<module>:<name>" of another module, eight at most.
+    $characters = [];
+    foreach ((array) ($this->look['characters'] ?? []) as $character) {
+      $character = trim((string) $character);
+      if ((isset(self::CHARACTERS[$character]) || preg_match('/^[a-z0-9_]+:[a-z0-9_]+$/', $character)) && $character !== $this->model) {
+        $characters[] = $character;
+      }
+    }
     return [
       'size' => isset(self::SIZES[$size]) ? $size : 'medium',
       'colors' => $colors,
+      'characters' => array_slice(array_values(array_unique($characters)), 0, 8),
     ];
   }
 

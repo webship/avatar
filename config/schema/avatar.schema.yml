@@ -60,6 +60,12 @@ avatar.avatar.*:
           sequence:
             type: string
             label: 'Color'
+        characters:
+          type: sequence
+          label: 'Other characters a person may pick'
+          sequence:
+            type: string
+            label: 'Character'
     abilities:
       type: mapping
       label: 'Abilities'

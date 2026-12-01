@@ -108,6 +108,7 @@ class AvatarBuilder {
                 'icon' => $this->pictureUrl($avatar, $base, TRUE),
                 'voice' => $avatar->getVoice(),
                 'look' => $avatar->getLook(),
+                'characters' => $this->characters($avatar, $base),
                 'abilities' => $abilities,
                 'talkUrl' => $talk_url->getGeneratedUrl(),
                 'tokenUrl' => $token_url->getGeneratedUrl(),
@@ -250,6 +251,36 @@ class AvatarBuilder {
   }
 
   /**
+   * The characters a person may pick for an avatar: its own first.
+   *
+   * @param \Drupal\avatar\Entity\AvatarInterface $avatar
+   *   The avatar.
+   * @param string $base
+   *   The module's base path.
+   *
+   * @return array
+   *   Each with its keyword, name, model, picture and small picture.
+   */
+  protected function characters(AvatarInterface $avatar, string $base): array {
+    $list = [];
+    foreach ([$avatar->getModel(), ...$avatar->getLook()['characters']] as $i => $keyword) {
+      $one = clone $avatar;
+      if ($i > 0) {
+        $one->set('model', $keyword);
+        $one->set('picture', $keyword);
+      }
+      $list[] = [
+        'id' => $keyword,
+        'label' => $this->availableCharacters()[$keyword] ?? $keyword,
+        'model' => $this->modelUrl($one, $base),
+        'picture' => $this->pictureUrl($one, $base),
+        'icon' => $this->pictureUrl($one, $base, TRUE),
+      ];
+    }
+    return $list;
+  }
+
+  /**
    * Returns the URL of the avatar's model.
    */
   protected function modelUrl(AvatarInterface $avatar, string $base): string {
@@ -265,6 +296,29 @@ class AvatarBuilder {
       return $this->fileUrlGenerator->generateString($model);
     }
     return $model;
+  }
+
+  /**
+   * The characters an avatar may use: the module's own and other modules'.
+   *
+   * @return array<string, string>
+   *   Names by keyword; another module's as "<module>:<name>".
+   */
+  public function availableCharacters(): array {
+    $list = AvatarInterface::CHARACTERS;
+    foreach (array_keys($this->moduleHandler->getModuleList()) as $module) {
+      if ($module === 'avatar') {
+        continue;
+      }
+      $dir = $this->extensionPathResolver->getPath('module', $module) . '/models';
+      foreach (is_dir($dir) ? (glob($dir . '/*.vrm') ?: []) : [] as $file) {
+        $name = basename($file, '.vrm');
+        if (preg_match('/^[a-z0-9_-]+$/', $name)) {
+          $list[$module . ':' . $name] = ucfirst(str_replace(['_', '-'], ' ', $name));
+        }
+      }
+    }
+    return $list;
   }
 
   /**
