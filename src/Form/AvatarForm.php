@@ -180,7 +180,7 @@ class AvatarForm extends EntityForm {
     $form['look']['characters'] = [
       '#type' => 'checkboxes',
       '#title' => $this->t('Other characters a person may pick'),
-      '#description' => $this->t('Each person may switch to one of these in the "Avatar and voice" menu, such as the girl of a boy guide. The mind, voice and abilities stay the same.'),
+      '#description' => $this->t('Each person may switch to one of these in the "Avatar and voice" menu, such as the female of a male guide. The mind, voice and abilities stay the same.'),
       '#options' => $this->builder->availableCharacters(),
       '#default_value' => $look['characters'],
     ];
