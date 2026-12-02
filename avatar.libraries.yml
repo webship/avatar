@@ -17,16 +17,25 @@ ear:
   dependencies:
     - core/drupal
 
-avatar:
+board:
   version: VERSION
   js:
     js/avatar-board.js: {}
+  css:
+    component:
+      css/avatar-board.css: {}
+  dependencies:
+    - core/drupal
+
+avatar:
+  version: VERSION
+  js:
     js/avatar.js: {}
   css:
     component:
       css/avatar.css: {}
-      css/avatar-board.css: {}
   dependencies:
+    - avatar/board
     - core/drupal
     - core/drupalSettings
     - core/once
