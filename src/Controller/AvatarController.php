@@ -64,7 +64,7 @@ final class AvatarController extends ControllerBase {
    * The avatar's own page.
    */
   public function page(AvatarInterface $avatar): array {
-    return $this->builder->build($avatar, ['full' => TRUE, 'height' => 560]);
+    return $this->builder->build($avatar, ['full' => TRUE, 'height' => 560, 'mine' => 'lazy']);
   }
 
   /**

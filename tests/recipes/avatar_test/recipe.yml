@@ -1,5 +1,5 @@
 name: 'Avatar test fixtures'
-description: 'Sets up the Avatar acceptance suite: the module, the "Avatar talker" role, and the Druplicon with a microphone and two cameras.'
+description: 'Sets up the Avatar acceptance suite: the module, the "Avatar talker" role (who may have an avatar of their own), and the Druplicon with a microphone and two cameras.'
 type: Testing
 install:
   - avatar
@@ -29,3 +29,4 @@ config:
       grantPermissions:
         - 'talk to avatars'
         - 'use avatar cameras'
+        - 'have own avatar'

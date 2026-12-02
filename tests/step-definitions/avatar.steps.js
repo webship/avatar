@@ -137,3 +137,16 @@ Then(/^the studio stage should play "([^"]*)"(?: within (\d+) seconds?)?$/, asyn
     return canvas && canvas.dataset.playing === name;
   }, move, { timeout: seconds(wait, 10), polling: 50 });
 });
+
+Then(/^the avatar "([^"]*)" should be shown "([^"]*)"$/, async function (id, size) {
+  await this.page.waitForFunction(([avatarId, wanted]) => {
+    const root = document.querySelector(`.avatar[data-avatar-id="${avatarId}"]`);
+    return root && root.dataset.avatarSize === wanted;
+  }, [id, size], { timeout: 15000 });
+});
+
+// What this browser keeps (the look picked without an own copy) is
+// forgotten, so what comes back comes from the person's account.
+When(/^I forget what this browser keeps$/, async function () {
+  await this.page.evaluate(() => window.localStorage.clear());
+});

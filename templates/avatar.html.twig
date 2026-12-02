@@ -13,11 +13,14 @@
  *   space_to_talk, cameras.
  * - fallback_image: A picture shown when the browser cannot draw in 3D.
  * - element_id: A unique ID for the wrapper.
+ * - mine: The person's own copy of the avatar, sent in a part of its own
+ *   (it prints nothing: it carries settings).
  *
  * @ingroup themeable
  */
 #}
 <section{{ attributes.setAttribute('aria-label', 'Talk with @name'|t({'@name': label})) }} style="--avatar-height: {{ height }}px">
+  {{ mine }}
   <div class="avatar__stage">
     <canvas class="avatar__canvas" aria-hidden="true"></canvas>
     <img class="avatar__fallback" src="{{ fallback_image }}" alt="{{ label }}" hidden>

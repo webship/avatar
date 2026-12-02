@@ -80,6 +80,8 @@
         event.preventDefault();
         this.send(this.input.value);
       });
+      // Whether the person's own copy came with the page (or comes later).
+      this.mineSeen = Boolean(settings.mineUrl);
       this.look = this.mergedLook();
       this.applyCharacter();
       this.applySize();
@@ -363,6 +365,46 @@
           this.stopSpeaking();
         }
       });
+    }
+
+    /**
+     * Uses the person's own copy, when it comes after the avatar was drawn.
+     *
+     * The site sends it in a part of its own (BigPipe streams it a moment
+     * after the page), so the rest of the avatar is the same for everyone.
+     *
+     * @param {object} latest
+     *   The avatar's settings as they are now.
+     */
+    useMine(latest) {
+      if (this.mineSeen || !latest || !latest.mineUrl) {
+        return;
+      }
+      this.mineSeen = true;
+      this.settings.mine = latest.mine || null;
+      this.settings.mineUrl = latest.mineUrl;
+      const before = this.look;
+      this.look = this.mergedLook();
+      this.applySize();
+      if (!this.stage) {
+        // Not drawn yet: it is drawn with the person's look.
+        this.applyCharacter();
+      } else if (
+        before.character !== this.look.character ||
+        before.hidden.join() !== this.look.hidden.join()
+      ) {
+        this.reloadStage();
+      } else if (this.stage.colorParts) {
+        this.stage
+          .colorParts()
+          .forEach(({ part }) =>
+            this.stage.setColor(part, this.look.colors[part] || ''),
+          );
+      }
+      const panel = this.root.querySelector('.avatar__settings');
+      if (panel && panel.childElementCount) {
+        this.fillSettings(panel);
+      }
     }
 
     /**
@@ -1277,6 +1319,13 @@
         const avatar = avatars[root.dataset.avatarId];
         if (avatar) {
           root.avatarConversation = new AvatarConversation(root, avatar);
+        }
+      });
+      // The person's own copy comes in a part of its own: the avatars already
+      // drawn take it up.
+      document.querySelectorAll('.avatar[data-avatar-id]').forEach((root) => {
+        if (root.avatarConversation && avatars[root.dataset.avatarId]) {
+          root.avatarConversation.useMine(avatars[root.dataset.avatarId]);
         }
       });
     },

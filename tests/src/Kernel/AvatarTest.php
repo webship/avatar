@@ -144,6 +144,38 @@ final class AvatarTest extends KernelTestBase {
   }
 
   /**
+   * A person's own copy comes in a placeholder; the rest is the same for all.
+   */
+  public function testOwnCopyIsLazy(): void {
+    $this->installSchema('user', ['users_data']);
+    $this->setUpCurrentUser([], ['access content', 'talk to avatars', 'have own avatar']);
+    $builder = $this->container->get('avatar.builder');
+    $avatar = Avatar::load('druplicon');
+
+    // Inline, as other modules still ask for it: in the avatar's settings.
+    $inline = $builder->build($avatar);
+    $this->assertArrayHasKey('mineUrl', $inline['#attached']['drupalSettings']['avatar']['avatars']['druplicon']);
+    $this->assertContains('user', $inline['#cache']['contexts']);
+
+    // Lazy: the avatar is cached per permissions, its own copy per person.
+    $lazy = $builder->build($avatar, ['mine' => 'lazy']);
+    $this->assertArrayNotHasKey('mineUrl', $lazy['#attached']['drupalSettings']['avatar']['avatars']['druplicon']);
+    $this->assertNotContains('user', $lazy['#cache']['contexts']);
+    $this->assertSame(['avatar.builder:mineElement', ['druplicon']], $lazy['#mine']['#lazy_builder']);
+    $this->assertTrue($lazy['#mine']['#create_placeholder']);
+
+    $mine = $builder->mineElement('druplicon');
+    $this->assertArrayHasKey('mineUrl', $mine['#attached']['drupalSettings']['avatar']['avatars']['druplicon']);
+    $this->assertContains('user', $mine['#cache']['contexts']);
+    $this->assertArrayNotHasKey('import_maps', $mine['#attached']);
+    $this->assertArrayNotHasKey('html_head', $mine['#attached']);
+
+    // Without the permission there is no placeholder at all.
+    $this->setUpCurrentUser([], ['access content', 'talk to avatars']);
+    $this->assertArrayNotHasKey('#mine', $builder->build($avatar, ['mine' => 'lazy']));
+  }
+
+  /**
    * The Druplicon comes with safe defaults, and recipes can change them.
    */
   public function testDefaultsAndActionMethods(): void {

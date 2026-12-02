@@ -15,6 +15,7 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Extension\ExtensionPathResolver;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\File\FileUrlGeneratorInterface;
+use Drupal\Core\Security\TrustedCallbackInterface;
 use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Core\Url;
@@ -23,7 +24,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 /**
  * Builds the render array that shows an avatar on a page.
  */
-class AvatarBuilder {
+class AvatarBuilder implements TrustedCallbackInterface {
 
   use StringTranslationTrait;
 
@@ -65,7 +66,10 @@ class AvatarBuilder {
    *   The avatar.
    * @param array $options
    *   "height": the stage height in pixels (default 420); "full": TRUE on the
-   *   avatar's own page.
+   *   avatar's own page; "mine": "lazy" to send the person's own copy of the
+   *   avatar in a part of its own, built for each person (a placeholder, which
+   *   BigPipe streams), so the rest stays cached for everyone with the same
+   *   permissions and the import map stays in the page's head.
    */
   public function build(AvatarInterface $avatar, array $options = []): array {
     $cache = new CacheableMetadata();
@@ -88,6 +92,7 @@ class AvatarBuilder {
     $base = base_path() . $module_path;
     $id = $avatar->id();
     $element_id = Html::getUniqueId('avatar-' . $id);
+    $lazy_mine = ($options['mine'] ?? '') === 'lazy';
 
     $build = [
       '#theme' => 'avatar',
@@ -122,7 +127,7 @@ class AvatarBuilder {
                 'talkUrl' => $talk_url->getGeneratedUrl(),
                 'tokenUrl' => $token_url->getGeneratedUrl(),
                 'stage' => $base . '/js/avatar-stage.js' . $query,
-              ] + $this->mineSettings($avatar, $cache) + $this->mapSettings($abilities),
+              ] + ($lazy_mine ? [] : $this->mineSettings($avatar, $cache)) + $this->mapSettings($abilities),
             ],
             // The site's own moves, which every avatar on the page can make.
             'moves' => $this->moves($cache),
@@ -130,7 +135,46 @@ class AvatarBuilder {
         ],
       ],
     ];
+    // The person's own copy: in a placeholder of its own, for each person.
+    if ($lazy_mine && $this->currentUser->isAuthenticated() && $this->currentUser->hasPermission('have own avatar')) {
+      $build['#mine'] = [
+        '#lazy_builder' => ['avatar.builder:mineElement', [$id]],
+        '#create_placeholder' => TRUE,
+      ];
+    }
     $this->attachImportMap($build);
+    $cache->applyTo($build);
+    return $build;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function trustedCallbacks(): array {
+    return ['mineElement'];
+  }
+
+  /**
+   * Lazy builder: the person's own copy of an avatar, as drupalSettings.
+   *
+   * @param string $avatar_id
+   *   The avatar.
+   *
+   * @return array
+   *   An empty element that carries the settings, cached per person.
+   */
+  public function mineElement(string $avatar_id): array {
+    $build = ['#markup' => ''];
+    $cache = new CacheableMetadata();
+    $avatar = $this->entityTypeManager->getStorage('avatar')->load($avatar_id);
+    if ($avatar instanceof AvatarInterface) {
+      $cache->addCacheableDependency($avatar);
+      $settings = $this->mineSettings($avatar, $cache);
+      if ($settings) {
+        $build['#attached']['drupalSettings']['avatar']['avatars'][$avatar_id] = $settings;
+      }
+    }
+    $cache->addCacheContexts(['user']);
     $cache->applyTo($build);
     return $build;
   }

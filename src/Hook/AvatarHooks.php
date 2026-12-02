@@ -46,6 +46,7 @@ final class AvatarHooks {
           'fallback_image' => '',
           'element_id' => '',
           'attributes' => [],
+          'mine' => NULL,
         ],
       ],
     ];

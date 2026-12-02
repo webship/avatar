@@ -110,7 +110,7 @@ final class AvatarBlock extends BlockBase implements ContainerFactoryPluginInter
   public function build(): array {
     /** @var \Drupal\avatar\Entity\AvatarInterface|null $avatar */
     $avatar = $this->entityTypeManager->getStorage('avatar')->load($this->configuration['avatar']);
-    return $avatar ? $this->builder->build($avatar, ['height' => $this->configuration['height']]) : [];
+    return $avatar ? $this->builder->build($avatar, ['height' => $this->configuration['height'], 'mine' => 'lazy']) : [];
   }
 
   /**
