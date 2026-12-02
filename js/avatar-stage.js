@@ -2047,6 +2047,39 @@ export async function createStage(canvas, options) {
   Object.entries(options.colors || {}).forEach(([part, hex]) =>
     setColor(part, hex),
   );
+  // Parts a person may hide: what the character wears or carries (a hat, its
+  // plus, hair, lashes, a book), never the drop itself, its face, hands or feet.
+  const BODY =
+    /^(drop|meridian|dropdeep|glove|shoe|limb|arm|leg|body|skin|eye|pupil|blush|mouth|nose|tip|tongue|tooth)/i;
+  // A thing is shown or hidden whole: "Cap" with its "Cap band", "Magnifier"
+  // with its handle, ring and lens (the first word of each part's name).
+  const thing = (part) => (part.match(/^[A-Z]?[a-z]+/) || [part])[0];
+  const hideable = () => [
+    ...new Set([...parts.keys()].filter((part) => !BODY.test(part)).map(thing)),
+  ];
+  // Shows or hides a part, with its outline: every mesh with its material or
+  // named after it ("Cap", "CapOutline").
+  const setShown = (part, shown) => {
+    if (!hideable().includes(part)) {
+      return;
+    }
+    const materials = [...parts.entries()]
+      .filter(([name]) => thing(name) === part)
+      .flatMap(([, list]) => list.map((entry) => entry.material));
+    const prefix = part.replace(/\s+/g, '').toLowerCase();
+    vrm.scene.traverse((object) => {
+      if (!object.isMesh) {
+        return;
+      }
+      const own = []
+        .concat(object.material || [])
+        .some((m) => materials.includes(m));
+      if (own || String(object.name).toLowerCase().startsWith(prefix)) {
+        object.visible = Boolean(shown);
+      }
+    });
+  };
+  (options.hidden || []).forEach((part) => setShown(part, false));
   // A hat on a node of its own (the graduation cap of Lulu at university): gestures may lift it,
   // and hat(false) takes it off.
   const hatNode = vrm.scene.getObjectByName('hat');
@@ -2329,6 +2362,10 @@ export async function createStage(canvas, options) {
 
   return {
     setColor,
+    setShown,
+    hideableParts() {
+      return hideable();
+    },
     colorParts() {
       // The parts and the color each shows now, as #rrggbb.
       return [...parts.entries()].map(([part, list]) => {

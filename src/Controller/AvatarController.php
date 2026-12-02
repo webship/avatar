@@ -6,6 +6,7 @@ namespace Drupal\avatar\Controller;
 
 use Drupal\avatar\AvatarBuilder;
 use Drupal\avatar\AvatarMindManager;
+use Drupal\avatar\AvatarMine;
 use Drupal\avatar\AvatarPeople;
 use Drupal\avatar\AvatarReply;
 use Drupal\avatar\AvatarTurn;
@@ -49,6 +50,7 @@ final class AvatarController extends ControllerBase {
     private readonly AvatarMindManager $minds,
     private readonly AvatarPeople $people,
     private readonly FloodInterface $flood,
+    private readonly AvatarMine $mine,
   ) {}
 
   /**
@@ -63,6 +65,27 @@ final class AvatarController extends ControllerBase {
    */
   public function title(AvatarInterface $avatar): string {
     return (string) $avatar->label();
+  }
+
+  /**
+   * Keeps (PUT) or forgets (DELETE) the person's own copy of an avatar.
+   */
+  public function mine(AvatarInterface $avatar, Request $request): JsonResponse {
+    $uid = (int) $this->currentUser()->id();
+    if ($request->getMethod() === 'DELETE') {
+      $this->mine->delete($avatar, $uid);
+      $response = new JsonResponse(['mine' => NULL]);
+    }
+    else {
+      $data = Json::decode((string) $request->getContent());
+      if (!is_array($data) || strlen((string) $request->getContent()) > 8000) {
+        return new JsonResponse(['error' => (string) $this->t('The request could not be read.')], 400);
+      }
+      $response = new JsonResponse(['mine' => $this->mine->set($avatar, $uid, $data)]);
+    }
+    $response->setPrivate();
+    $response->headers->addCacheControlDirective('no-store');
+    return $response;
   }
 
   /**

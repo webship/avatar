@@ -3,12 +3,14 @@ chinhands
 countfacts
 crossarms
 drawbig
+dropdeep
 Druplicon
 druplicons
 glb
 gltf
 handheart
 hatoff
+hideable
 importmap
 infobars
 jsdelivr

@@ -48,3 +48,18 @@ avatar.move_preview:
   requirements:
     _permission: 'administer avatars'
     _csrf_request_header_token: 'TRUE'
+
+avatar.mine:
+  path: '/avatar/{avatar}/mine'
+  defaults:
+    _controller: '\Drupal\avatar\Controller\AvatarController::mine'
+  methods: [PUT, DELETE]
+  requirements:
+    _entity_access: 'avatar.view'
+    _permission: 'have own avatar'
+    _csrf_request_header_token: 'TRUE'
+    _format: 'json'
+  options:
+    parameters:
+      avatar:
+        type: 'entity:avatar'

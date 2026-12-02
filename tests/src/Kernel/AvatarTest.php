@@ -215,6 +215,38 @@ final class AvatarTest extends KernelTestBase {
   }
 
   /**
+   * A person's own copy of an avatar is kept on their account, cleaned.
+   */
+  public function testMine(): void {
+    $this->installSchema('user', ['users_data']);
+    $mine = \Drupal::service('avatar.mine');
+    $avatar = Avatar::load('druplicon');
+    $avatar->setLook(['characters' => ['drop_pink']]);
+    $avatar->save();
+    $look = $mine->set($avatar, 5, [
+      'size' => 'huge',
+      'colors' => ['Drop' => '#FF0000', 'Bad' => 'red'],
+      'hidden' => ['Cap', 'Cap', ''],
+      'voice' => 'Daniel',
+      'character' => 'drop_pink',
+      'extra' => 'dropped',
+    ]);
+    $this->assertSame([
+      'size' => 'huge',
+      'colors' => ['Drop' => '#ff0000'],
+      'hidden' => ['Cap'],
+      'voice' => 'Daniel',
+      'character' => 'drop_pink',
+    ], $look);
+    $this->assertSame($look, $mine->get($avatar, 5));
+    $this->assertNull($mine->get($avatar, 6), 'Nobody else has it.');
+    // A character the site does not offer for this avatar is not kept.
+    $this->assertArrayNotHasKey('character', $mine->clean($avatar, ['character' => 'other_module:hero']));
+    $mine->delete($avatar, 5);
+    $this->assertNull($mine->get($avatar, 5));
+  }
+
+  /**
    * The module's own moves come with it: welcome, count facts, eureka, glitch.
    */
   public function testOwnMoves(): void {

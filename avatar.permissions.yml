@@ -12,3 +12,6 @@ manage avatar memories:
   title: 'Manage what avatars remember'
   description: 'See, add, approve, change and delete the notes avatars keep about people.'
   restrict access: true
+have own avatar:
+  title: 'Have their own avatar'
+  description: 'Make their own copy of an avatar and change its look: the character, size, colors, voice and the parts it shows. It follows them to every device. The mind and abilities stay the site''s.'

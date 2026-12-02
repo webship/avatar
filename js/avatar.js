@@ -117,6 +117,7 @@
         this.stage = await module.createStage(this.canvas, {
           model: this.model || this.settings.model,
           colors: this.look.colors,
+          hidden: this.look.hidden || [],
           moves: Boolean(this.abilities.moves) && !still,
           customMoves:
             (drupalSettings.avatar && drupalSettings.avatar.moves) || {},
@@ -293,6 +294,10 @@
      *   The size, colors by part and voice name they picked, or nothing.
      */
     ownLook() {
+      // Their own copy, kept on their account, comes first.
+      if (this.settings.mine && typeof this.settings.mine === 'object') {
+        return { ...this.settings.mine };
+      }
       try {
         const own = JSON.parse(
           window.localStorage.getItem(`avatar-look-${this.settings.id}`) ||
@@ -313,7 +318,49 @@
       } catch (error) {
         // A browser that keeps nothing: the choice lasts this visit.
       }
+      if (this.settings.mine) {
+        this.settings.mine = { ...own };
+        this.keepMine();
+      }
       this.look = this.mergedLook(own);
+    }
+
+    /**
+     * Keeps the person's own copy on their account, a moment after a change.
+     */
+    keepMine() {
+      clearTimeout(this.mineTimer);
+      this.mineTimer = setTimeout(() => this.sendMine('PUT'), 700);
+    }
+
+    /**
+     * Sends the person's own copy to their account, or forgets it.
+     *
+     * @param {string} method
+     *   PUT to keep it, DELETE to forget it.
+     *
+     * @return {Promise}
+     *   Resolved when the site has answered.
+     */
+    async sendMine(method) {
+      if (!this.settings.mineUrl) {
+        return;
+      }
+      try {
+        const token = await csrfToken(this.settings.tokenUrl);
+        const separator = this.settings.mineUrl.includes('?') ? '&' : '?';
+        await fetch(`${this.settings.mineUrl}${separator}_format=json`, {
+          method,
+          credentials: 'same-origin',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': token,
+          },
+          body: method === 'PUT' ? JSON.stringify(this.settings.mine) : null,
+        });
+      } catch (error) {
+        // Kept in this browser; the account gets it on the next change.
+      }
     }
 
     /**
@@ -332,6 +379,7 @@
         colors: { ...(site.colors || {}), ...(own.colors || {}) },
         voice: own.voice || '',
         character: own.character || '',
+        hidden: Array.isArray(own.hidden) ? own.hidden : [],
       };
     }
 
@@ -507,6 +555,36 @@
         });
       }
 
+      // What the character wears or carries, to show or hide.
+      if (this.stage && this.stage.hideableParts) {
+        const parts = this.stage.hideableParts();
+        if (parts.length) {
+          const showBox = group(Drupal.t('Show'));
+          parts.forEach((part) => {
+            const label = document.createElement('label');
+            label.className = 'avatar__show';
+            const box = document.createElement('input');
+            box.type = 'checkbox';
+            box.checked = !this.look.hidden.includes(part);
+            box.addEventListener('change', () => {
+              this.stage.setShown(part, box.checked);
+              const mine = this.ownLook();
+              const hidden = (mine.hidden || []).filter((p) => p !== part);
+              if (!box.checked) {
+                hidden.push(part);
+              }
+              this.saveOwnLook({ ...mine, hidden });
+            });
+            const words = part.replace(
+              /([a-z])([A-Z])/g,
+              (m, a, b) => `${a} ${b.toLowerCase()}`,
+            );
+            label.append(box, ` ${words}`);
+            showBox.append(label);
+          });
+        }
+      }
+
       if ('speechSynthesis' in window) {
         const voiceBox = group(Drupal.t('Voice'));
         const select = document.createElement('select');
@@ -534,9 +612,41 @@
       reset.type = 'button';
       reset.className = 'avatar__settings-reset button button--small';
       reset.textContent = Drupal.t("Back to the site's look");
+      // Make it theirs: a copy on their account, which they go on changing.
+      if (this.settings.mineUrl && !this.settings.mine) {
+        const keep = document.createElement('button');
+        keep.type = 'button';
+        keep.className = 'avatar__make-mine button button--small';
+        keep.textContent = Drupal.t('Make it mine');
+        keep.addEventListener('click', async () => {
+          this.settings.mine = { ...this.ownLook() };
+          await this.sendMine('PUT');
+          this.fillSettings(panel);
+        });
+        panel.append(keep);
+      } else if (this.settings.mine) {
+        const note = document.createElement('p');
+        note.className = 'avatar__mine-note';
+        note.textContent = Drupal.t(
+          'This avatar is yours: your changes follow you to every device.',
+        );
+        panel.append(note);
+      }
+
       reset.addEventListener('click', () => {
         const hadCharacter = Boolean(this.look.character);
+        const hadHidden = this.look.hidden.length > 0;
+        if (this.settings.mine) {
+          this.settings.mine = null;
+          clearTimeout(this.mineTimer);
+          this.sendMine('DELETE');
+        }
         this.saveOwnLook({});
+        if (hadHidden && !hadCharacter && this.stage && this.stage.setShown) {
+          this.stage.hideableParts().forEach((part) => {
+            this.stage.setShown(part, true);
+          });
+        }
         this.applySize();
         if (hadCharacter) {
           this.reloadStage();

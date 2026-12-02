@@ -263,3 +263,13 @@
   border-radius: 50%;
   background: #fff;
 }
+.avatar__show {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-inline-end: 0.75rem;
+}
+.avatar__mine-note {
+  margin: 0.5rem 0;
+  font-size: 0.875rem;
+}

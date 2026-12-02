@@ -16,6 +16,7 @@ use Drupal\Core\Extension\ExtensionPathResolver;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\File\FileUrlGeneratorInterface;
 use Drupal\Core\Session\AccountProxyInterface;
+use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Core\Url;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -23,6 +24,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * Builds the render array that shows an avatar on a page.
  */
 class AvatarBuilder {
+
+  use StringTranslationTrait;
 
   /**
    * The three.js release the stage is written for.
@@ -45,6 +48,7 @@ class AvatarBuilder {
     protected AccountProxyInterface $currentUser,
     protected AssetQueryStringInterface $assetQueryString,
     protected EntityTypeManagerInterface $entityTypeManager,
+    protected AvatarMine $mine,
     #[Autowire(param: 'app.root')]
     protected string $appRoot,
   ) {}
@@ -113,7 +117,7 @@ class AvatarBuilder {
                 'talkUrl' => $talk_url->getGeneratedUrl(),
                 'tokenUrl' => $token_url->getGeneratedUrl(),
                 'stage' => $base . '/js/avatar-stage.js' . $query,
-              ],
+              ] + $this->mineSettings($avatar, $cache),
             ],
             // The site's own moves, which every avatar on the page can make.
             'moves' => $this->moves($cache),
@@ -124,6 +128,25 @@ class AvatarBuilder {
     $this->attachImportMap($build);
     $cache->applyTo($build);
     return $build;
+  }
+
+  /**
+   * The person's own copy of an avatar, when they may have one.
+   *
+   * @return array
+   *   "mine" (their look, or NULL) and "mineUrl", or nothing.
+   */
+  protected function mineSettings(AvatarInterface $avatar, CacheableMetadata $cache): array {
+    if (!$this->currentUser->isAuthenticated() || !$this->currentUser->hasPermission('have own avatar')) {
+      return [];
+    }
+    $cache->addCacheContexts(['user']);
+    $url = Url::fromRoute('avatar.mine', ['avatar' => $avatar->id()])->toString(TRUE);
+    $cache->addCacheableDependency($url);
+    return [
+      'mine' => $this->mine->get($avatar, (int) $this->currentUser->id()),
+      'mineUrl' => $url->getGeneratedUrl(),
+    ];
   }
 
   /**
@@ -271,7 +294,7 @@ class AvatarBuilder {
       }
       $list[] = [
         'id' => $keyword,
-        'label' => $this->availableCharacters()[$keyword] ?? $keyword,
+        'label' => (string) ($this->availableCharacters()[$keyword] ?? $keyword),
         'model' => $this->modelUrl($one, $base),
         'picture' => $this->pictureUrl($one, $base),
         'icon' => $this->pictureUrl($one, $base, TRUE),
@@ -311,11 +334,17 @@ class AvatarBuilder {
         continue;
       }
       $dir = $this->extensionPathResolver->getPath('module', $module) . '/models';
-      foreach (is_dir($dir) ? (glob($dir . '/*.vrm') ?: []) : [] as $file) {
-        $name = basename($file, '.vrm');
-        if (preg_match('/^[a-z0-9_-]+$/', $name)) {
-          $list[$module . ':' . $name] = ucfirst(str_replace(['_', '-'], ' ', $name));
+      $names = array_map(fn ($file) => basename($file, '.vrm'), is_dir($dir) ? (glob($dir . '/*.vrm') ?: []) : []);
+      foreach ($names as $name) {
+        if (!preg_match('/^[a-z0-9_-]+$/', $name)) {
+          continue;
         }
+        // "drop_test" and "drop_test_girl" read "Test (male)" and "Test
+        // (female)"; any other model keeps its own name.
+        $base = preg_replace('/_girl$/', '', $name);
+        $pair = $base !== $name || in_array($name . '_girl', $names, TRUE);
+        $words = ucfirst(str_replace(['_', '-'], ' ', $pair ? preg_replace('/^drop_/', '', $base) : $name));
+        $list[$module . ':' . $name] = $pair ? ($base !== $name ? $this->t('@name (female)', ['@name' => $words]) : $this->t('@name (male)', ['@name' => $words])) : $words;
       }
     }
     return $list;
