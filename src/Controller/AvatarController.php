@@ -9,6 +9,7 @@ use Drupal\avatar\AvatarMindManager;
 use Drupal\avatar\AvatarMine;
 use Drupal\avatar\AvatarPeople;
 use Drupal\avatar\AvatarReply;
+use Drupal\avatar\AvatarScreen;
 use Drupal\avatar\AvatarTurn;
 use Drupal\avatar\Entity\AvatarInterface;
 use Drupal\Component\Serialization\Json;
@@ -51,6 +52,7 @@ final class AvatarController extends ControllerBase {
     private readonly AvatarPeople $people,
     private readonly FloodInterface $flood,
     private readonly AvatarMine $mine,
+    private readonly AvatarScreen $screen,
   ) {}
 
   /**
@@ -124,6 +126,19 @@ final class AvatarController extends ControllerBase {
       }
     }
 
+    // What the person drew on the board goes to the mind like a picture.
+    $drawing = is_string($data['drawing'] ?? NULL) ? $data['drawing'] : '';
+    if ($drawing !== '') {
+      if (!$avatar->getAbility('board')) {
+        return new JsonResponse(['error' => (string) $this->t('This avatar has no board.')], 403);
+      }
+      $image = $this->decodeImage($drawing);
+      if ($image === NULL) {
+        return new JsonResponse(['error' => (string) $this->t('The drawing could not be read.')], 400);
+      }
+      $images[] = $image;
+    }
+
     $history = [];
     foreach (array_slice(is_array($data['history'] ?? NULL) ? $data['history'] : [], -self::MAX_HISTORY) as $entry) {
       if (!is_array($entry) || !in_array($entry['role'] ?? '', ['person', 'avatar'], TRUE)) {
@@ -142,7 +157,7 @@ final class AvatarController extends ControllerBase {
 
     $turn = new AvatarTurn($avatar, $message, $images, $history, $person, $this->languageManager()->getCurrentLanguage()->getId());
     try {
-      $reply = $this->minds->getMind($avatar)->respond($turn);
+      $reply = $this->screen->apply($avatar, $this->minds->getMind($avatar)->respond($turn));
     }
     catch (\Throwable $e) {
       $this->getLogger('avatar')->error('The mind of avatar %avatar failed: @message', [
@@ -159,7 +174,7 @@ final class AvatarController extends ControllerBase {
   }
 
   /**
-   * Decodes a camera still sent as a data URL.
+   * Decodes a camera still or a drawing sent as a data URL.
    *
    * @return array{mime: string, data: string}|null
    *   The MIME type and the bytes, or NULL when it is not a JPEG, PNG or WebP

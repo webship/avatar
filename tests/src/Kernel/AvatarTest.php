@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\avatar\Kernel;
 
+use Drupal\avatar\AvatarReply;
+use Drupal\avatar\AvatarScreen;
 use Drupal\avatar\AvatarTurn;
 use Drupal\avatar\Entity\Avatar;
 use Drupal\avatar\Entity\AvatarInterface;
@@ -212,6 +214,36 @@ final class AvatarTest extends KernelTestBase {
     $this->assertSame('drop_pink', Avatar::load('old_lulu')->getModel());
     $this->assertSame('drop_pink', Avatar::load('old_lulu')->get('picture'));
     $this->assertSame('https://example.com/own.vrm', Avatar::load('own')->getModel());
+  }
+
+  /**
+   * Board lines leave what the avatar says and reach the page when allowed.
+   */
+  public function testBoard(): void {
+    $screen = \Drupal::service('avatar.screen');
+    $avatar = Avatar::load('druplicon');
+    $text = "Here are the steps.\nBOARD: 1. Open the page\nBOARD: <b>2.</b> Press Start\nThat is all.";
+    $reply = $screen->apply($avatar, new AvatarReply($text, 'nod'));
+    $this->assertSame("Here are the steps.\nThat is all.", $reply->text);
+    $this->assertSame('nod', $reply->gesture);
+    $this->assertArrayNotHasKey('screen', $reply->actions, 'No board without the ability.');
+    $abilities = $avatar->getAbilities();
+    $abilities['board'] = TRUE;
+    $avatar->set('abilities', $abilities);
+    $reply = $screen->apply($avatar, new AvatarReply($text));
+    $this->assertSame(['1. Open the page', '2. Press Start'], $reply->actions['screen']['board']);
+    $many = implode("\n", array_map(fn ($i) => "BOARD: line $i " . str_repeat('x', 300), range(1, 20)));
+    $reply = $screen->apply($avatar, new AvatarReply($many));
+    $this->assertCount(AvatarScreen::MAX_BOARD_LINES, $reply->actions['screen']['board']);
+    $this->assertSame(AvatarScreen::MAX_BOARD_LINE, mb_strlen($reply->actions['screen']['board'][0]));
+    $this->assertSame('', $reply->text);
+    // On one line, as a scripted answer is written.
+    $reply = $screen->apply($avatar, new AvatarReply('Here is how. BOARD: 1. Open BOARD: 2. Go'));
+    $this->assertSame('Here is how.', $reply->text);
+    $this->assertSame(['1. Open', '2. Go'], $reply->actions['screen']['board']);
+    // A reply without board lines comes back as it was.
+    $plain = new AvatarReply('Hello!', 'wave', ['camera' => 'ask']);
+    $this->assertSame($plain, $screen->apply($avatar, $plain));
   }
 
   /**

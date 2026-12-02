@@ -109,6 +109,9 @@ avatar.avatar.*:
         memory_days:
           type: integer
           label: 'Days a memory is kept'
+        board:
+          type: boolean
+          label: 'Board'
     knowledge:
       type: mapping
       label: 'What it may look up'

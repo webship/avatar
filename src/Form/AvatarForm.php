@@ -285,6 +285,12 @@ class AvatarForm extends EntityForm {
       '#min' => 0,
       '#default_value' => $abilities['memory_days'],
     ];
+    $form['abilities']['board'] = [
+      '#type' => 'checkbox',
+      '#title' => $this->t('Board'),
+      '#description' => $this->t('A board beside the avatar on its own page: it writes on it, such as the steps of an answer, and a person may draw on it; the drawing goes with their next message.'),
+      '#default_value' => $abilities['board'],
+    ];
 
     $types = [];
     foreach ($this->entityTypeManager->getStorage('node_type')->loadMultiple() as $type) {
@@ -485,6 +491,7 @@ class AvatarForm extends EntityForm {
       'memories' => (bool) $abilities['memories'],
       'memory_review' => (bool) $abilities['memory_review'],
       'memory_days' => max(0, (int) $abilities['memory_days']),
+      'board' => (bool) $abilities['board'],
     ]);
     $people = $values['people'];
     $entity->set('people', [

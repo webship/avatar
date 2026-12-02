@@ -20,10 +20,12 @@ ear:
 avatar:
   version: VERSION
   js:
+    js/avatar-board.js: {}
     js/avatar.js: {}
   css:
     component:
       css/avatar.css: {}
+      css/avatar-board.css: {}
   dependencies:
     - core/drupal
     - core/drupalSettings

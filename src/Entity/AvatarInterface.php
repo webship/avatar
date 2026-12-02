@@ -81,6 +81,7 @@ interface AvatarInterface extends ConfigEntityInterface {
     'memories' => FALSE,
     'memory_review' => TRUE,
     'memory_days' => 0,
+    'board' => FALSE,
   ];
 
   /**

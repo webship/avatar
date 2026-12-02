@@ -19,3 +19,6 @@ services:
     class: Drupal\avatar\AvatarMine
     autowire: true
   Drupal\avatar\AvatarMine: '@avatar.mine'
+  avatar.screen:
+    class: Drupal\avatar\AvatarScreen
+  Drupal\avatar\AvatarScreen: '@avatar.screen'

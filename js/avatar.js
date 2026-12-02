@@ -87,6 +87,7 @@
       this.setUpSettings();
       this.setUpMicrophone();
       this.setUpCameras();
+      this.setUpBoard();
       this.loadStage();
       document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
@@ -183,13 +184,20 @@
         return;
       }
       const images = this.pictures(Boolean(options.look));
-      if (!message && !images.length) {
+      const drawing = this.board ? this.board.takeDrawing() : '';
+      if (!message && !images.length && !drawing) {
         return;
       }
       this.busy = true;
       this.root.classList.add('avatar--busy');
       this.stopSpeaking();
-      this.add('person', message || Drupal.t('(shows the camera)'));
+      this.add(
+        'person',
+        message ||
+          (drawing
+            ? Drupal.t('(shows the board)')
+            : Drupal.t('(shows the camera)')),
+      );
       this.input.value = '';
       this.setState(Drupal.t('Thinking…'));
       if (this.stage) {
@@ -210,6 +218,7 @@
             body: JSON.stringify({
               message,
               images,
+              drawing,
               history: this.history.slice(-20),
               person: this.settings.person || null,
             }),
@@ -252,7 +261,42 @@
      * @param {object} actions
      *   camera: "ask" when the avatar would like to see something.
      */
+    /**
+     * The board beside the avatar, when it has one.
+     */
+    setUpBoard() {
+      if (!this.abilities.board || !Drupal.AvatarBoard) {
+        return;
+      }
+      const box = document.createElement('div');
+      box.hidden = true;
+      this.root.querySelector('.avatar__stage').after(box);
+      this.board = new Drupal.AvatarBoard(box, this.settings.label);
+      const tools = this.root.querySelector('.avatar__settings-toggle');
+      if (tools) {
+        const open = document.createElement('button');
+        open.type = 'button';
+        open.className = 'avatar__board-toggle button';
+        open.textContent = Drupal.t('Board');
+        open.setAttribute('aria-expanded', 'false');
+        open.addEventListener('click', () => {
+          const show = box.hidden;
+          if (show) {
+            this.board.open();
+          } else {
+            box.hidden = true;
+            this.root.classList.remove('avatar--board-open');
+          }
+          open.setAttribute('aria-expanded', String(show));
+        });
+        tools.before(open);
+      }
+    }
+
     act(actions) {
+      if (this.board && actions.screen && Array.isArray(actions.screen.board)) {
+        this.board.write(actions.screen.board);
+      }
       const button = this.root.querySelector('.avatar__camera');
       if (actions.camera === 'ask' && button && !this.cameras.size) {
         // Never turns a camera on by itself: it points at the button.
