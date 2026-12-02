@@ -268,7 +268,8 @@
       if (
         (!this.abilities.board &&
           !this.abilities.videos &&
-          !this.abilities.browser) ||
+          !this.abilities.browser &&
+          !this.abilities.cities) ||
         !Drupal.AvatarBoard
       ) {
         return;
@@ -278,6 +279,7 @@
       this.root.querySelector('.avatar__stage').after(box);
       this.board = new Drupal.AvatarBoard(box, this.settings.label, {
         draw: Boolean(this.abilities.board),
+        map: this.settings.map || null,
       });
       const tools = this.root.querySelector('.avatar__settings-toggle');
       if (tools && this.abilities.board) {
@@ -309,6 +311,9 @@
       }
       if (this.board && actions.screen && actions.screen.open) {
         this.board.showPage(actions.screen.open);
+      }
+      if (this.board && actions.screen && actions.screen.city) {
+        this.board.showCity(actions.screen.city);
       }
       const button = this.root.querySelector('.avatar__camera');
       if (actions.camera === 'ask' && button && !this.cameras.size) {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\avatar\Form;
 
 use Drupal\avatar\AvatarBuilder;
+use Drupal\avatar\AvatarCities;
 use Drupal\avatar\AvatarMindManager;
 use Drupal\avatar\Entity\Avatar;
 use Drupal\avatar\Entity\AvatarInterface;
@@ -311,6 +312,12 @@ class AvatarForm extends EntityForm {
       '#rows' => 3,
       '#states' => ['visible' => [':input[name="abilities[browser]"]' => ['checked' => TRUE]]],
     ];
+    $form['abilities']['cities'] = [
+      '#type' => 'checkbox',
+      '#title' => $this->t('Cities in 3D'),
+      '#description' => $this->t('It flies to a city beside it on its own page, in 3D, such as Paris or Amman: @count well-known cities. The map comes from OpenFreeMap and OpenStreetMap; no key is needed and the city names do not leave the site.', ['@count' => count(AvatarCities::CITIES)]),
+      '#default_value' => $abilities['cities'],
+    ];
 
     $types = [];
     foreach ($this->entityTypeManager->getStorage('node_type')->loadMultiple() as $type) {
@@ -515,6 +522,7 @@ class AvatarForm extends EntityForm {
       'videos' => (bool) $abilities['videos'],
       'browser' => (bool) $abilities['browser'],
       'browser_sites' => trim((string) $abilities['browser_sites']),
+      'cities' => (bool) $abilities['cities'],
     ]);
     $people = $values['people'];
     $entity->set('people', [

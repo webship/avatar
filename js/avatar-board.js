@@ -40,6 +40,7 @@
     constructor(root, label, options = {}) {
       this.label = label;
       this.drawing = options.draw !== false;
+      this.mapSettings = options.map || null;
       this.root = root;
       this.root.classList.add('avatar-board');
       this.root.setAttribute('role', 'region');
@@ -51,6 +52,13 @@
       this.strokes = [];
       this.dirty = false;
       this.root.innerHTML = `
+        <div class="avatar-board__city" hidden>
+          <div class="avatar-board__bar">
+            <strong class="avatar-board__city-name"></strong>
+            <button type="button" class="avatar-board__leave button button--small"></button>
+          </div>
+          <div class="avatar-board__map"></div>
+        </div>
         <div class="avatar-board__browser" hidden>
           <div class="avatar-board__bar">
             <button type="button" class="avatar-board__prev button button--small"></button>
@@ -114,6 +122,12 @@
       wipe.addEventListener('click', () => this.wipe());
       this.player = root.querySelector('.avatar-board__player');
       this.browser = root.querySelector('.avatar-board__browser');
+      this.city = root.querySelector('.avatar-board__city');
+      const leave = root.querySelector('.avatar-board__leave');
+      leave.textContent = this.drawing
+        ? Drupal.t('Back to the board')
+        : Drupal.t('Close the map');
+      leave.addEventListener('click', () => this.closeCity());
       this.pages = [];
       this.at = -1;
       const prev = root.querySelector('.avatar-board__prev');
@@ -156,7 +170,10 @@
         return;
       }
       if (this.browser && !this.browser.hidden) {
-        this.closePage();
+        this.closePage(true);
+      }
+      if (this.city && !this.city.hidden) {
+        this.closeCity(true);
       }
       const frame = this.player.querySelector('.avatar-board__frame');
       frame.textContent = '';
@@ -186,6 +203,111 @@
     }
 
     /**
+     * Loads the 3D map's script and stylesheet, once a page.
+     *
+     * @return {Promise}
+     *   Resolved with maplibregl.
+     */
+    loadMap() {
+      if (window.maplibregl) {
+        return Promise.resolve(window.maplibregl);
+      }
+      if (!AvatarBoard.mapLoading) {
+        const { js, css } = this.mapSettings;
+        AvatarBoard.mapLoading = new Promise((resolve, reject) => {
+          const sheet = document.createElement('link');
+          sheet.rel = 'stylesheet';
+          sheet.href = css;
+          document.head.append(sheet);
+          const script = document.createElement('script');
+          script.src = js;
+          script.onload = () => resolve(window.maplibregl);
+          script.onerror = reject;
+          document.head.append(script);
+        });
+      }
+      return AvatarBoard.mapLoading;
+    }
+
+    /**
+     * Flies to a city in 3D.
+     *
+     * @param {object} city
+     *   name, lat, lon, zoom and bearing, from the site's list.
+     */
+    async showCity(city) {
+      if (!city || !this.mapSettings) {
+        return;
+      }
+      this.closeVideo(true);
+      if (this.browser && !this.browser.hidden) {
+        this.closePage(true);
+      }
+      this.city.querySelector('.avatar-board__city-name').textContent =
+        city.name;
+      this.city.hidden = false;
+      this.root.classList.add('avatar-board--city');
+      this.open();
+      let maplibre;
+      try {
+        maplibre = await this.loadMap();
+      } catch (error) {
+        this.city.querySelector('.avatar-board__city-name').textContent =
+          Drupal.t('The map could not load.');
+        return;
+      }
+      const target = {
+        center: [city.lon, city.lat],
+        zoom: city.zoom,
+        pitch: 62,
+        bearing: city.bearing,
+      };
+      if (!this.map) {
+        const box = this.city.querySelector('.avatar-board__map');
+        this.map = new maplibre.Map({
+          container: box,
+          style: this.mapSettings.style,
+          center: target.center,
+          zoom: Math.max(2, city.zoom - 6),
+          pitch: 0,
+          attributionControl: { compact: true },
+        });
+        this.map.addControl(
+          new maplibre.NavigationControl({ visualizePitch: true }),
+        );
+        box.setAttribute('role', 'img');
+        await new Promise((resolve) => {
+          this.map.once('load', resolve);
+        });
+      }
+      this.city
+        .querySelector('.avatar-board__map')
+        .setAttribute(
+          'aria-label',
+          Drupal.t('A 3D map of @city', { '@city': city.name }),
+        );
+      this.map.resize();
+      if (still()) {
+        this.map.jumpTo(target);
+      } else {
+        this.map.flyTo({ ...target, duration: 6000, essential: true });
+      }
+    }
+
+    /**
+     * Closes the map: back to the board, or closes a map-only screen.
+     * @param keep
+     */
+    closeCity(keep = false) {
+      this.city.hidden = true;
+      this.root.classList.remove('avatar-board--city');
+      if (!this.drawing && !keep) {
+        this.root.hidden = true;
+        this.root.closest('.avatar')?.classList.remove('avatar--board-open');
+      }
+    }
+
+    /**
      * Opens a page in the screen's browser.
      *
      * @param {string} url
@@ -196,6 +318,9 @@
         return;
       }
       this.closeVideo(true);
+      if (this.city && !this.city.hidden) {
+        this.closeCity(true);
+      }
       this.pages = this.pages.slice(0, this.at + 1);
       this.pages.push(url);
       this.go(this.pages.length - 1);
@@ -244,12 +369,13 @@
 
     /**
      * Closes the browser: back to the board, or closes a page-only screen.
+     * @param keep
      */
-    closePage() {
+    closePage(keep = false) {
       this.browser.querySelector('.avatar-board__window').textContent = '';
       this.browser.hidden = true;
       this.root.classList.remove('avatar-board--page');
-      if (!this.drawing) {
+      if (!this.drawing && !keep) {
         this.root.hidden = true;
         this.root.closest('.avatar')?.classList.remove('avatar--board-open');
       }

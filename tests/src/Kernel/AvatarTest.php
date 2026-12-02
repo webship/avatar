@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\avatar\Kernel;
 
+use Drupal\avatar\AvatarCities;
 use Drupal\avatar\AvatarReply;
 use Drupal\avatar\AvatarScreen;
 use Drupal\avatar\AvatarTurn;
@@ -322,6 +323,33 @@ final class AvatarTest extends KernelTestBase {
     $this->assertSame('/node/1', $reply->actions['screen']['open'], 'The first page opens.');
     $reply = $screen->apply($avatar, new AvatarReply('Look: OPEN: https://drupal.org/'));
     $this->assertArrayNotHasKey('screen', $reply->actions, 'A site that is not listed does not open.');
+  }
+
+  /**
+   * Only the cities of the list fly in 3D, when allowed.
+   */
+  public function testCities(): void {
+    $this->assertSame('Paris', AvatarCities::find('paris')['name']);
+    $this->assertSame('New York', AvatarCities::find('  New   York ')['name']);
+    $this->assertNull(AvatarCities::find('Atlantis'));
+    $screen = \Drupal::service('avatar.screen');
+    $avatar = Avatar::load('druplicon');
+    $text = 'Let us fly to Paris! CITY: Paris';
+    $reply = $screen->apply($avatar, new AvatarReply($text));
+    $this->assertSame('Let us fly to Paris!', $reply->text);
+    $this->assertArrayNotHasKey('screen', $reply->actions, 'No cities without the ability.');
+    $abilities = $avatar->getAbilities();
+    $abilities['cities'] = TRUE;
+    $avatar->set('abilities', $abilities);
+    $reply = $screen->apply($avatar, new AvatarReply($text));
+    $this->assertSame('Paris', $reply->actions['screen']['city']['name']);
+    $this->assertEqualsWithDelta(48.8584, $reply->actions['screen']['city']['lat'], 0.0001);
+    $reply = $screen->apply($avatar, new AvatarReply('Here is Rome. CITY: Rome. BOARD: The Colosseum'));
+    $this->assertSame('Here is Rome.', $reply->text);
+    $this->assertSame('Rome', $reply->actions['screen']['city']['name']);
+    $reply = $screen->apply($avatar, new AvatarReply('Look. CITY: Atlantis'));
+    $this->assertSame('Look.', $reply->text);
+    $this->assertArrayNotHasKey('city', $reply->actions['screen'] ?? [], 'A city that is not listed does not fly.');
   }
 
   /**

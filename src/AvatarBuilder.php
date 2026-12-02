@@ -38,6 +38,11 @@ class AvatarBuilder {
   public const THREE_VRM_VERSION = '3.5.5';
 
   /**
+   * The MapLibre GL JS version the CDN serves the 3D map from.
+   */
+  public const MAPLIBRE_VERSION = '4.7.1';
+
+  /**
    * Constructs the builder.
    */
   public function __construct(
@@ -117,7 +122,7 @@ class AvatarBuilder {
                 'talkUrl' => $talk_url->getGeneratedUrl(),
                 'tokenUrl' => $token_url->getGeneratedUrl(),
                 'stage' => $base . '/js/avatar-stage.js' . $query,
-              ] + $this->mineSettings($avatar, $cache),
+              ] + $this->mineSettings($avatar, $cache) + $this->mapSettings($abilities),
             ],
             // The site's own moves, which every avatar on the page can make.
             'moves' => $this->moves($cache),
@@ -128,6 +133,31 @@ class AvatarBuilder {
     $this->attachImportMap($build);
     $cache->applyTo($build);
     return $build;
+  }
+
+  /**
+   * Where the browser loads the 3D map from, for an avatar that shows cities.
+   *
+   * A copy in /libraries/maplibre-gl (its dist folder) is used when there,
+   * the jsDelivr CDN otherwise, as for three.js. It loads only when a city is
+   * first shown.
+   *
+   * @return array
+   *   "map": the script, its stylesheet and the map style; or nothing.
+   */
+  protected function mapSettings(array $abilities): array {
+    if (empty($abilities['cities'])) {
+      return [];
+    }
+    $local = is_file($this->appRoot . '/libraries/maplibre-gl/dist/maplibre-gl.js');
+    $base = $local ? base_path() . 'libraries/maplibre-gl/dist/' : 'https://cdn.jsdelivr.net/npm/maplibre-gl@' . self::MAPLIBRE_VERSION . '/dist/';
+    return [
+      'map' => [
+        'js' => $base . 'maplibre-gl.js',
+        'css' => $base . 'maplibre-gl.css',
+        'style' => 'https://tiles.openfreemap.org/styles/liberty',
+      ],
+    ];
   }
 
   /**

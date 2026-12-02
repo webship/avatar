@@ -154,3 +154,25 @@
 .avatar-board--page .avatar-board__tools {
   display: none;
 }
+.avatar-board__city {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.avatar-board__city-name {
+  flex: 1;
+  color: #1f2a44;
+  font-size: 1.125rem;
+}
+.avatar-board__map {
+  overflow: hidden;
+  height: 28rem;
+  border: 1px solid #d5deea;
+  border-radius: 14px;
+  background: #dfe9f6;
+  box-shadow: 0 10px 30px rgb(31, 42, 68, 0.08);
+}
+.avatar-board--city .avatar-board__surface,
+.avatar-board--city .avatar-board__tools {
+  display: none;
+}

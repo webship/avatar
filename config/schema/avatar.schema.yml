@@ -121,6 +121,9 @@ avatar.avatar.*:
         browser_sites:
           type: string
           label: 'Other sites the browser may open'
+        cities:
+          type: boolean
+          label: 'Cities in 3D'
     knowledge:
       type: mapping
       label: 'What it may look up'

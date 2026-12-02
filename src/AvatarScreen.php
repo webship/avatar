@@ -14,6 +14,7 @@ use Drupal\avatar\Entity\AvatarInterface;
  * what is said on the same line ("Here is how. BOARD: 1. Open BOARD: 2. Go").
  * "VIDEO: <link>" plays a YouTube or Vimeo video, or a video file of this site.
  * "OPEN: <link>" shows a page of this site, or of a site the builder allows.
+ * "CITY: <name>" flies to one of the cities of AvatarCities, in 3D.
  * They are taken out of what the avatar says and kept only when the avatar has
  * the ability, so a mind cannot show what the site builder did not allow.
  */
@@ -99,6 +100,7 @@ final class AvatarScreen {
     $board = [];
     $video = NULL;
     $open = NULL;
+    $city = NULL;
     $sites = (string) $avatar->getAbility('browser_sites');
     $said = [];
     foreach (preg_split('/\R/u', $reply->text) as $line) {
@@ -114,6 +116,11 @@ final class AvatarScreen {
         $open ??= self::page($m[1], $sites);
         return '';
       }, $line);
+      // "CITY: <name>" flies to a city in 3D: the first one an answer names.
+      $line = preg_replace_callback('/\s*\bCITY:\s*([\p{L} -]{2,40}?)\s*(?:[.!?,;]|(?=\s*(?:\bBOARD:|\bVIDEO:|\bOPEN:))|\s*$)/u', function ($m) use (&$city) {
+        $city ??= AvatarCities::find($m[1]);
+        return '';
+      }, $line);
       $parts = preg_split('/\s*\bBOARD:\s?/u', $line);
       $first = array_shift($parts);
       if (trim($first) !== '' || !$parts) {
@@ -127,7 +134,7 @@ final class AvatarScreen {
       }
     }
     $text = trim(implode("\n", $said));
-    if ($text === $reply->text && !$board && !$video && !$open) {
+    if ($text === $reply->text && !$board && !$video && !$open && !$city) {
       return $reply;
     }
     $actions = $reply->actions;
@@ -139,6 +146,9 @@ final class AvatarScreen {
     }
     if ($open && $avatar->getAbility('browser')) {
       $actions['screen']['open'] = $open;
+    }
+    if ($city && $avatar->getAbility('cities')) {
+      $actions['screen']['city'] = $city;
     }
     return new AvatarReply($text, $reply->gesture, $actions);
   }

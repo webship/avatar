@@ -85,6 +85,7 @@ interface AvatarInterface extends ConfigEntityInterface {
     'videos' => FALSE,
     'browser' => FALSE,
     'browser_sites' => '',
+    'cities' => FALSE,
   ];
 
   /**
