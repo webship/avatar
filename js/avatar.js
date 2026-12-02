@@ -233,6 +233,9 @@
               }),
           );
         }
+        if (drawing) {
+          this.board.confirmDrawing();
+        }
         if (message) {
           this.history.push({ role: 'person', text: message });
         }

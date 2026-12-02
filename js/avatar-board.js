@@ -51,6 +51,10 @@
       [this.ink] = INKS;
       this.strokes = [];
       this.dirty = false;
+      // Counts the changes to the drawing, so a reply only marks as sent
+      // the drawing that went with its message.
+      this.changes = 0;
+      this.taken = -1;
       this.root.innerHTML = `
         <div class="avatar-board__city" hidden>
           <div class="avatar-board__bar">
@@ -115,6 +119,7 @@
       undo.addEventListener('click', () => {
         this.strokes.pop();
         this.dirty = this.strokes.length > 0;
+        this.changes += 1;
         this.paint();
       });
       const wipe = root.querySelector('.avatar-board__wipe');
@@ -434,6 +439,7 @@
       this.lines.textContent = '';
       this.strokes = [];
       this.dirty = false;
+      this.changes += 1;
       this.paint();
     }
 
@@ -490,6 +496,7 @@
         this.stroke = { ink: this.ink, points: [at(event)] };
         this.strokes.push(this.stroke);
         this.dirty = true;
+        this.changes += 1;
         this.root.classList.remove('avatar-board--sent');
       });
       this.canvas.addEventListener('pointermove', (event) => {
@@ -506,7 +513,10 @@
     }
 
     /**
-     * Takes the drawing to send, once: a PNG data URL, or an empty string.
+     * Takes the drawing to send: a PNG data URL, or an empty string.
+     *
+     * It stays on the board as not sent until confirmDrawing() is called, so
+     * a message that fails to go out can take it again.
      *
      * @return {string}
      *   The drawing on white, at most 1024 pixels wide.
@@ -523,10 +533,22 @@
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, out.width, out.height);
       ctx.drawImage(this.canvas, 0, 0, out.width, out.height);
+      this.taken = this.changes;
+      return out.toDataURL('image/png');
+    }
+
+    /**
+     * Marks the drawing taken last as sent, once the avatar has it.
+     *
+     * Nothing changes when the person drew on since it was taken.
+     */
+    confirmDrawing() {
+      if (this.taken !== this.changes) {
+        return;
+      }
       this.dirty = false;
       this.root.classList.add('avatar-board--sent');
       this.hint.textContent = Drupal.t('Sent with your message.');
-      return out.toDataURL('image/png');
     }
   }
 
