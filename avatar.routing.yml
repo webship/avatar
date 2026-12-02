@@ -63,3 +63,21 @@ avatar.mine:
     parameters:
       avatar:
         type: 'entity:avatar'
+
+entity.avatar.enable:
+  path: '/admin/structure/avatar/{avatar}/enable'
+  defaults:
+    _controller: '\Drupal\avatar\Controller\AvatarOperationController::performOperation'
+    op: enable
+  requirements:
+    _entity_access: 'avatar.update'
+    _csrf_token: 'TRUE'
+
+entity.avatar.disable:
+  path: '/admin/structure/avatar/{avatar}/disable'
+  defaults:
+    _controller: '\Drupal\avatar\Controller\AvatarOperationController::performOperation'
+    op: disable
+  requirements:
+    _entity_access: 'avatar.update'
+    _csrf_token: 'TRUE'

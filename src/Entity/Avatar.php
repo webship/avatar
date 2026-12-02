@@ -47,6 +47,8 @@ use Drupal\Core\StringTranslation\TranslatableMarkup;
     'add-form' => '/admin/structure/avatar/add',
     'edit-form' => '/admin/structure/avatar/{avatar}',
     'delete-form' => '/admin/structure/avatar/{avatar}/delete',
+    'enable' => '/admin/structure/avatar/{avatar}/enable',
+    'disable' => '/admin/structure/avatar/{avatar}/disable',
   ],
   admin_permission: 'administer avatars',
   label_count: [
