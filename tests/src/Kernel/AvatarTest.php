@@ -81,6 +81,26 @@ final class AvatarTest extends KernelTestBase {
   }
 
   /**
+   * Deleting a content type the avatar uses leaves the avatar in place.
+   */
+  public function testContentTypeRemoval(): void {
+    NodeType::create(['type' => 'homework', 'name' => 'Homework'])->save();
+    $avatar = Avatar::load('druplicon');
+    $avatar->setPeopleSettings(['bundles' => ['person']]);
+    $avatar->setKnowledge(['bundles' => ['homework', 'person']]);
+    $avatar->save();
+    $this->assertContains('node.type.homework', $avatar->getDependencies()['config']);
+
+    NodeType::load('homework')->delete();
+
+    $avatar = Avatar::load('druplicon');
+    $this->assertNotNull($avatar, 'The avatar is still there.');
+    $this->assertSame(['person'], $avatar->getKnowledgeSettings()['bundles']);
+    $this->assertSame(['person'], $avatar->getPeopleSettings()['bundles']);
+    $this->assertNotContains('node.type.homework', $avatar->getDependencies()['config'] ?? []);
+  }
+
+  /**
    * The Druplicon comes with safe defaults, and recipes can change them.
    */
   public function testDefaultsAndActionMethods(): void {

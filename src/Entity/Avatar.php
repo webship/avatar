@@ -354,4 +354,38 @@ class Avatar extends ConfigEntityBase implements AvatarInterface {
     return $this;
   }
 
+  /**
+   * {@inheritdoc}
+   *
+   * A content type the avatar knows people or content from, or the module of
+   * its mind, can go without the avatar going too: the content type is left
+   * out, and the avatar answers with its own words (the scripted mind).
+   */
+  public function onDependencyRemoval(array $dependencies) {
+    $changed = parent::onDependencyRemoval($dependencies);
+    $removed = [];
+    foreach ($dependencies['config'] ?? [] as $config) {
+      $name = is_object($config) ? $config->getConfigDependencyName() : (string) $config;
+      if (str_starts_with($name, 'node.type.')) {
+        $removed[] = substr($name, strlen('node.type.'));
+      }
+    }
+    if ($removed) {
+      foreach (['people', 'knowledge'] as $setting) {
+        $bundles = array_values(array_diff((array) ($this->{$setting}['bundles'] ?? []), $removed));
+        if ($bundles !== array_values((array) ($this->{$setting}['bundles'] ?? []))) {
+          $this->{$setting}['bundles'] = $bundles;
+          $changed = TRUE;
+        }
+      }
+    }
+    $definition = \Drupal::service('plugin.manager.avatar_mind')->getDefinition($this->getMindId(), FALSE);
+    if ($definition && in_array($definition['provider'] ?? '', $dependencies['module'] ?? [], TRUE)) {
+      $this->mind = 'scripted';
+      $this->mind_settings = [];
+      $changed = TRUE;
+    }
+    return $changed;
+  }
+
 }
