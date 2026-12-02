@@ -67,9 +67,11 @@ final class AvatarScreen {
    */
   public static function page(string $link, string $sites): ?string {
     $link = trim($link);
-    // A page of this site: a path, never another host.
+    // A page of this site: a path, never another host, and never one that
+    // signs out, edits, deletes or administers: the frame keeps the person
+    // signed in.
     if (preg_match('~^/(?![/\\\\])[^\s]*$~', $link)) {
-      return $link;
+      return self::safePath($link) ? $link : NULL;
     }
     if (!preg_match('~^https://([a-z0-9.-]+)(?::\d+)?(?:[/?#][^\s]*)?$~i', $link, $m)) {
       return NULL;
@@ -111,6 +113,25 @@ final class AvatarScreen {
   public static function site(string $entry): ?string {
     $site = preg_replace(['~^https?://~', '~^www\.~', '~[/?#].*$~'], '', strtolower(trim($entry)));
     return preg_match('/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/', $site) ? $site : NULL;
+  }
+
+  /**
+   * Whether a path of this site is one a frame may open for the person.
+   *
+   * Pages under /admin, /user, /batch and /system, and any path with an
+   * edit, delete, cancel or logout part, are not opened.
+   */
+  public static function safePath(string $path): bool {
+    $parts = explode('/', strtolower(rawurldecode((string) parse_url($path, PHP_URL_PATH))));
+    $parts = array_values(array_filter($parts, 'strlen'));
+    // A language prefix ("ar", "pt-br") comes before the path.
+    if ($parts && preg_match('/^[a-z]{2}(?:-[a-z]{2,4})?$/', $parts[0]) && isset($parts[1])) {
+      array_shift($parts);
+    }
+    if ($parts && in_array($parts[0], ['admin', 'user', 'batch', 'system'], TRUE)) {
+      return FALSE;
+    }
+    return !array_intersect($parts, ['edit', 'delete', 'cancel', 'logout']);
   }
 
   /**

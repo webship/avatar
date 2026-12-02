@@ -325,6 +325,7 @@ final class AvatarTest extends KernelTestBase {
     $sites = "drupal.org\nhttps://www.example.com/anything";
     $this->assertSame('/node/1', AvatarScreen::page('/node/1', ''));
     $this->assertSame('/events?week=2', AvatarScreen::page('/events?week=2', ''));
+    $this->assertSame('/ar/node/1', AvatarScreen::page('/ar/node/1', ''));
     $this->assertSame('https://www.drupal.org/docs', AvatarScreen::page('https://www.drupal.org/docs', $sites));
     $this->assertSame('https://api.drupal.org/x', AvatarScreen::page('https://api.drupal.org/x', $sites), 'A subdomain of an allowed site.');
     $this->assertSame('https://example.com/a', AvatarScreen::page('https://example.com/a', $sites));
@@ -335,6 +336,14 @@ final class AvatarTest extends KernelTestBase {
       'https://notdrupal.org/x',
       'https://evil.example/x',
       'javascript:alert(1)',
+      // Pages that sign out, edit, delete or administer never open.
+      '/user/logout',
+      '/admin/people',
+      '/ar/admin',
+      '/node/1/edit',
+      '/node/1/delete?destination=/',
+      '/user/1/cancel',
+      '/%61dmin',
     ];
     foreach ($refused as $link) {
       $this->assertNull(AvatarScreen::page($link, $sites), $link);

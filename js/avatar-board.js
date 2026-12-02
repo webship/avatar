@@ -24,6 +24,56 @@
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /**
+   * Whether an address is a path of this site, or an https address.
+   *
+   * The site checks every address before it comes here; this is a second
+   * look, so nothing else ever loads in a frame.
+   *
+   * @param {string} url
+   *   The address.
+   * @param {boolean} sameSiteOnly
+   *   Whether only this site's paths are allowed.
+   *
+   * @return {URL|null}
+   *   The address, or null.
+   */
+  function checked(url, sameSiteOnly = false) {
+    if (typeof url !== 'string' || url.includes('\\') || url.startsWith('//')) {
+      return null;
+    }
+    let address;
+    try {
+      address = new URL(url, window.location.href);
+    } catch (error) {
+      return null;
+    }
+    if (url.startsWith('/') && !url.startsWith('//')) {
+      return address.origin === window.location.origin ? address : null;
+    }
+    return !sameSiteOnly && address.protocol === 'https:' ? address : null;
+  }
+
+  /**
+   * Whether a player address is YouTube's private player or Vimeo's.
+   *
+   * @param {object} video
+   *   kind and src.
+   *
+   * @return {boolean}
+   *   Whether it may play.
+   */
+  function playable(video) {
+    if (video.kind === 'file') {
+      return checked(video.src, true) !== null;
+    }
+    const address = checked(video.src);
+    return (
+      address !== null &&
+      ['www.youtube-nocookie.com', 'player.vimeo.com'].includes(address.host)
+    );
+  }
+
+  /**
    * The board of one avatar.
    */
   class AvatarBoard {
@@ -171,7 +221,7 @@
      *   kind (youtube, vimeo or file) and src, as the site checked them.
      */
     showVideo(video) {
-      if (!video || !video.src) {
+      if (!video || !video.src || !playable(video)) {
         return;
       }
       if (this.browser && !this.browser.hidden) {
@@ -319,7 +369,7 @@
      *   A page the site allowed: a path of this site or an https address.
      */
     showPage(url) {
-      if (!url) {
+      if (!checked(url)) {
         return;
       }
       this.closeVideo(true);
@@ -349,10 +399,14 @@
       frame.className = 'avatar-board__page';
       frame.src = url;
       frame.title = Drupal.t('A page @name opened', { '@name': this.label });
-      // A page of this site keeps the person signed in; no page may move the
-      // site itself or open windows without a click.
-      frame.sandbox =
-        'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox';
+      // A page of this site keeps the person signed in, so it runs as this
+      // site: the site only opens its own pages that do not sign out, edit,
+      // delete or administer. A page of another site runs in a sandbox of its
+      // own, apart from this one. No page may move the site itself.
+      const own = checked(url, true) !== null;
+      frame.sandbox = own
+        ? 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox'
+        : 'allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox';
       frame.referrerPolicy = 'strict-origin-when-cross-origin';
       frame.loading = 'lazy';
       view.append(frame);
