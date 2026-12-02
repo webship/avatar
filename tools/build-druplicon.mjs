@@ -42,13 +42,17 @@ const FRIENDS = {
 // The girl drop friend: a pink drop, candy-pink limbs and eyelashes, in each space's outfit too:
 // drop_girl and drop_<space>_girl.
 // One colour from head to toe: the arms, legs and gloves follow the body; the shoes stay white.
-const GIRL = { drop: 0xf8bfc8, meridian: 0xfde3e8, dropDeep: 0xf8bfc8, glove: 0xf8bfc8, gloveSeam: 0xe08aa6, pupil: 0x4a1f35, blush: 0xff6b93 };
+// White from head to toe by default: the body, arms, legs and gloves; a soft grey-blue outline and a rose
+// smile, so the face and the shape still read on a light page. People may change the colours.
+const GIRL = { drop: 0xf4f6f9, meridian: 0xffffff, dropDeep: 0xf4f6f9, glove: 0xf4f6f9, gloveSeam: 0x9fb3c8, outline: 0x9fb3c8, face: 0xe0649a, pupil: 0x4a1f35, blush: 0xff6b93 };
 const GIRL_LOOK = { colors: GIRL, glow: 0.32, tipRise: 0.45 };
 // Candy-pink hair, the colour of the girls' drop family, deeper than the drop so the two read apart.
 const LONG = { style: 'flowing', color: 0xef76a6, deep: 0xe0649a };
 FRIENDS.drop_girl = { name: 'Drop girl', body: 0xef76a6, wear: ['lashes', 'hair'], hair: LONG, ...GIRL_LOOK };
 // The pink Druplicon: the Druplicon exactly, only in the girls' colours.
-FRIENDS.drop_pink = { name: 'Pink Druplicon', wear: [], colors: { ...GIRL, dropDeep: GIRL.drop }, glow: 0.32 };
+// The Pink Druplicon keeps its pink: the Druplicon's shape, pink from head to toe.
+const PINK = { drop: 0xf8bfc8, meridian: 0xfde3e8, dropDeep: 0xf8bfc8, glove: 0xf8bfc8, gloveSeam: 0xe08aa6, pupil: 0x4a1f35, blush: 0xff6b93 };
+FRIENDS.drop_pink = { name: 'Pink Druplicon', wear: [], colors: PINK, glow: 0.32 };
 // The boy with hair: short hair, the drop's tip a quiff.
 FRIENDS.drop_boy_hair = { name: 'Drop boy with hair', wear: ['hair'], hair: { style: 'short', color: 0x3b2a20 } };
 for (const [key, v] of Object.entries(FRIENDS)) {
@@ -255,7 +259,7 @@ const rigid = (n) => () => [[n, 1]];
 // and turned inside out (winding reversed), so only its far side draws, as a rim behind the edge. It
 // reads as the logo's white border on any background, needs no shader, and survives glTF as-is.
 // Normals are averaged by position first, or the seams of a lathe would open as cracks in the rim.
-function outline(name, geometry, weightsAt, thickness = 0.011, color = C.white) {
+function outline(name, geometry, weightsAt, thickness = 0.011, color = C.outline || C.white) {
   const g = geometry.clone();
   g.deleteAttribute('normal');
   g.computeVertexNormals();
@@ -274,7 +278,7 @@ function outline(name, geometry, weightsAt, thickness = 0.011, color = C.white) 
   const index = g.index.array;
   for (let i = 0; i < index.length; i += 3) { const t = index[i + 1]; index[i + 1] = index[i + 2]; index[i + 2] = t; }
   g.computeVertexNormals();
-  return add(name, g, flat(color, color === C.white ? 'Outline' : 'Seam'), weightsAt);
+  return add(name, g, flat(color, color === (C.outline || C.white) ? 'Outline' : 'Seam'), weightsAt);
 }
 
 // ---- The drop ---------------------------------------------------------------------------------
@@ -461,7 +465,7 @@ for (const s of [1, -1]) {
   const NY = DROP.y - 0.058;
   // A soft arch, wider than it is tall, as on the inflatable.
   const nose = (lift = 0) => (u, v) => onFace(u * 0.036, NY + lift + 0.016 * (1 - u * u) + v * 0.0055 * Math.sqrt(1 - u * u), 0.006);
-  disk(C.white, 24, nose(), { surprised: nose(0.004), happy: nose(0.003) });
+  disk(C.face || C.white, 24, nose(), { surprised: nose(0.004), happy: nose(0.003) });
 }
 
 // The smile: the logo's white crescent, pointed at the corners and fullest in the middle. Each vowel
@@ -484,7 +488,7 @@ const MOUTH = {
   relaxed: smile(0.112, 0.013, 1.05, 0.7),
   angry: smile(0.05, 0.016, -0.4),
 };
-disk(C.white, 40, MOUTH.base, Object.fromEntries(Object.entries(MOUTH).filter(([k]) => k !== 'base')));
+disk(C.face || C.white, 40, MOUTH.base, Object.fromEntries(Object.entries(MOUTH).filter(([k]) => k !== 'base')));
 // Inside the mouth: closed it is a line with no area (invisible); open, it fills the upper part of the
 // opening and leaves a white rim below and at the corners.
 const inner = (w, h, curve, top = 0.3) => (u, v) => {
