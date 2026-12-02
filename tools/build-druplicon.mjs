@@ -819,7 +819,8 @@ if (wear.has('gradcap')) {
 if (wear.has('sportcap')) {
   // A sports cap: a rounded crown that sits on the drop (the tip pokes out of a hole at its top), a
   // visor at the front and a button on top.
-  const y = seat(0.25); const capMat = solid(0xe11d48, 'Cap', 0.15);
+  // On hair the cap sits lower and closer, on the hair rather than above it, clear of the eyes.
+  const y = ON_HAIR ? seat(0.27) + 0.05 : seat(0.25); const capMat = solid(0xe11d48, 'Cap', 0.15);
   const crown = new THREE.SphereGeometry(1, 48, 24, 0, Math.PI * 2, 0.32, Math.PI / 2 - 0.32);
   crown.scale(0.32 * OVER, 0.2 * OVER, 0.31 * OVER); crown.translate(0, y - 0.04, 0);
   const visor = new THREE.CylinderGeometry(0.27, 0.27, 0.016, 40, 1, false, -Math.PI / 2, Math.PI);
