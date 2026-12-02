@@ -1101,8 +1101,9 @@ export const GESTURES = {
     pose(t, p, o) {
       const e = envelope(t, 0.12, 0.18);
       const a = t * Math.PI * 2;
-      o.hipsX += Math.sin(a) * 0.55 * e;
-      o.hipsZ += Math.sin(2 * a) * 0.25 * e;
+      // Wide enough to read as flying, narrow enough to stay in the frame.
+      o.hipsX += Math.sin(a) * 0.26 * e;
+      o.hipsZ += Math.sin(2 * a) * 0.15 * e;
       o.hipsY += (0.12 + 0.06 * Math.sin(3 * a)) * e;
       p.add('hips', 0.25 * e, Math.cos(a) * 0.9 * e, -Math.cos(a) * 0.35 * e);
       p.add('leftUpperArm', 0, 0, (0.9 + Math.sin(a * 4) * 0.15) * e);
@@ -2168,9 +2169,13 @@ export async function createStage(canvas, options) {
           : propPlace(def.prop.kind, k, i, current.sprites.length);
       const base = anchor || head;
       const stagger = anchor && def.prop.launch ? i * 0.12 : 0;
+      // Held in both hands, a prop sits just under them: on a drop the hands
+      // meet in front of the face, and the face must stay in view.
+      const cradle =
+        def.prop.anchor === 'hands' && !def.prop.launch ? 0.28 * o.scale : 0;
       sprite.position.set(
         base.x + pl.x + stagger,
-        base.y + pl.y - stagger,
+        base.y + pl.y - stagger - cradle,
         base.z + pl.z,
       );
       sprite.scale.setScalar(pl.s);
