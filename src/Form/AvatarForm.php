@@ -297,6 +297,20 @@ class AvatarForm extends EntityForm {
       '#description' => $this->t('It plays a video beside it on its own page: from YouTube (in its privacy mode), Vimeo, or a video file of this site. Nothing else plays.'),
       '#default_value' => $abilities['videos'],
     ];
+    $form['abilities']['browser'] = [
+      '#type' => 'checkbox',
+      '#title' => $this->t('Browser'),
+      '#description' => $this->t('It opens a page beside it on its own page: a page of this site, or of one of the sites below.'),
+      '#default_value' => $abilities['browser'],
+    ];
+    $form['abilities']['browser_sites'] = [
+      '#type' => 'textarea',
+      '#title' => $this->t('Other sites the browser may open'),
+      '#description' => $this->t('One site a line, such as <code>drupal.org</code>; its subdomains too. Only https pages open. Many sites do not let themselves be shown inside another page: the browser offers to open them in a new tab.'),
+      '#default_value' => $abilities['browser_sites'],
+      '#rows' => 3,
+      '#states' => ['visible' => [':input[name="abilities[browser]"]' => ['checked' => TRUE]]],
+    ];
 
     $types = [];
     foreach ($this->entityTypeManager->getStorage('node_type')->loadMultiple() as $type) {
@@ -499,6 +513,8 @@ class AvatarForm extends EntityForm {
       'memory_days' => max(0, (int) $abilities['memory_days']),
       'board' => (bool) $abilities['board'],
       'videos' => (bool) $abilities['videos'],
+      'browser' => (bool) $abilities['browser'],
+      'browser_sites' => trim((string) $abilities['browser_sites']),
     ]);
     $people = $values['people'];
     $entity->set('people', [

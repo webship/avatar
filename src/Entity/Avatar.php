@@ -200,6 +200,7 @@ class Avatar extends ConfigEntityBase implements AvatarInterface {
     }
     $abilities['pause_ms'] = max(400, min(5000, (int) $abilities['pause_ms']));
     $abilities['wake_names'] = trim((string) $abilities['wake_names']);
+    $abilities['browser_sites'] = trim((string) $abilities['browser_sites']);
     // Keep listening and listening for its name are part of the microphone.
     if (empty($abilities['microphone'])) {
       $abilities['hands_free'] = FALSE;

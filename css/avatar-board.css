@@ -108,3 +108,49 @@
 .avatar-board__back {
   align-self: flex-start;
 }
+.avatar-board__browser {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.avatar-board__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+.avatar-board__address {
+  overflow: hidden;
+  flex: 1 1 12rem;
+  padding: 0.35rem 0.75rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #1f2a44;
+  border: 1px solid #d5deea;
+  border-radius: 999px;
+  background: #f6f8fb;
+  font-size: 0.875rem;
+}
+.avatar-board__window {
+  overflow: hidden;
+  height: 28rem;
+  border: 1px solid #d5deea;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 10px 30px rgb(31, 42, 68, 0.08);
+}
+.avatar-board__page {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.avatar-board__note {
+  margin: 0;
+  color: #4a5876;
+  font-size: 0.8125rem;
+}
+.avatar-board--page .avatar-board__surface,
+.avatar-board--page .avatar-board__tools {
+  display: none;
+}

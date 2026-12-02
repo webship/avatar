@@ -115,6 +115,12 @@ avatar.avatar.*:
         videos:
           type: boolean
           label: 'Videos'
+        browser:
+          type: boolean
+          label: 'Browser'
+        browser_sites:
+          type: string
+          label: 'Other sites the browser may open'
     knowledge:
       type: mapping
       label: 'What it may look up'

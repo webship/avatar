@@ -266,7 +266,9 @@
      */
     setUpBoard() {
       if (
-        (!this.abilities.board && !this.abilities.videos) ||
+        (!this.abilities.board &&
+          !this.abilities.videos &&
+          !this.abilities.browser) ||
         !Drupal.AvatarBoard
       ) {
         return;
@@ -304,6 +306,9 @@
       }
       if (this.board && actions.screen && actions.screen.video) {
         this.board.showVideo(actions.screen.video);
+      }
+      if (this.board && actions.screen && actions.screen.open) {
+        this.board.showPage(actions.screen.open);
       }
       const button = this.root.querySelector('.avatar__camera');
       if (actions.camera === 'ask' && button && !this.cameras.size) {
@@ -1233,6 +1238,16 @@
    */
   Drupal.behaviors.avatar = {
     attach(context, settings) {
+      // A page shown inside an avatar's browser does not start avatars of its
+      // own: the avatar would appear inside its own screen.
+      if (window.self !== window.top) {
+        once('avatar-framed', '.avatar[data-avatar-id]', context).forEach(
+          (root) => {
+            root.hidden = true;
+          },
+        );
+        return;
+      }
       const avatars = (settings.avatar && settings.avatar.avatars) || {};
       once('avatar', '.avatar[data-avatar-id]', context).forEach((root) => {
         const avatar = avatars[root.dataset.avatarId];

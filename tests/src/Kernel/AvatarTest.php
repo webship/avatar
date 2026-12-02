@@ -289,6 +289,42 @@ final class AvatarTest extends KernelTestBase {
   }
 
   /**
+   * Only the site's pages and the allowed sites open, when allowed.
+   */
+  public function testBrowser(): void {
+    $sites = "drupal.org\nhttps://www.example.com/anything";
+    $this->assertSame('/node/1', AvatarScreen::page('/node/1', ''));
+    $this->assertSame('/events?week=2', AvatarScreen::page('/events?week=2', ''));
+    $this->assertSame('https://www.drupal.org/docs', AvatarScreen::page('https://www.drupal.org/docs', $sites));
+    $this->assertSame('https://api.drupal.org/x', AvatarScreen::page('https://api.drupal.org/x', $sites), 'A subdomain of an allowed site.');
+    $this->assertSame('https://example.com/a', AvatarScreen::page('https://example.com/a', $sites));
+    $refused = [
+      '//evil.example/x',
+      '/\\evil.example',
+      'http://drupal.org/insecure',
+      'https://notdrupal.org/x',
+      'https://evil.example/x',
+      'javascript:alert(1)',
+    ];
+    foreach ($refused as $link) {
+      $this->assertNull(AvatarScreen::page($link, $sites), $link);
+    }
+    $screen = \Drupal::service('avatar.screen');
+    $avatar = Avatar::load('druplicon');
+    $text = 'Here it is. OPEN: /node/1 OPEN: /node/2';
+    $reply = $screen->apply($avatar, new AvatarReply($text));
+    $this->assertSame('Here it is.', $reply->text);
+    $this->assertArrayNotHasKey('screen', $reply->actions, 'No browser without the ability.');
+    $abilities = $avatar->getAbilities();
+    $abilities['browser'] = TRUE;
+    $avatar->set('abilities', $abilities);
+    $reply = $screen->apply($avatar, new AvatarReply($text));
+    $this->assertSame('/node/1', $reply->actions['screen']['open'], 'The first page opens.');
+    $reply = $screen->apply($avatar, new AvatarReply('Look: OPEN: https://drupal.org/'));
+    $this->assertArrayNotHasKey('screen', $reply->actions, 'A site that is not listed does not open.');
+  }
+
+  /**
    * A person's own copy of an avatar is kept on their account, cleaned.
    */
   public function testMine(): void {

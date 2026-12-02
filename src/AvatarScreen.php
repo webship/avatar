@@ -13,6 +13,7 @@ use Drupal\avatar\Entity\AvatarInterface;
  * "BOARD: <text>" writes a line on the board, at the start of a line or after
  * what is said on the same line ("Here is how. BOARD: 1. Open BOARD: 2. Go").
  * "VIDEO: <link>" plays a YouTube or Vimeo video, or a video file of this site.
+ * "OPEN: <link>" shows a page of this site, or of a site the builder allows.
  * They are taken out of what the avatar says and kept only when the avatar has
  * the ability, so a mind cannot show what the site builder did not allow.
  */
@@ -53,6 +54,36 @@ final class AvatarScreen {
   }
 
   /**
+   * Returns the page an avatar may open, or NULL.
+   *
+   * @param string $link
+   *   A path of this site, or an address on one of the allowed sites.
+   * @param string $sites
+   *   The allowed sites, one host a line (www. is optional).
+   *
+   * @return string|null
+   *   The address to open.
+   */
+  public static function page(string $link, string $sites): ?string {
+    $link = trim($link);
+    // A page of this site: a path, never another host.
+    if (preg_match('~^/(?![/\\\\])[^\s]*$~', $link)) {
+      return $link;
+    }
+    if (!preg_match('~^https://([a-z0-9.-]+)(?::\d+)?(?:[/?#][^\s]*)?$~i', $link, $m)) {
+      return NULL;
+    }
+    $host = strtolower(preg_replace('/^www\./i', '', $m[1]));
+    foreach (preg_split('/[\s,]+/', strtolower($sites), -1, PREG_SPLIT_NO_EMPTY) as $site) {
+      $site = preg_replace(['~^https?://~', '~^www\.~', '~/.*$~'], '', $site);
+      if ($site !== '' && ($host === $site || str_ends_with($host, '.' . $site))) {
+        return $link;
+      }
+    }
+    return NULL;
+  }
+
+  /**
    * Takes the screen's lines out of a reply and puts them in its actions.
    *
    * @param \Drupal\avatar\Entity\AvatarInterface $avatar
@@ -67,6 +98,8 @@ final class AvatarScreen {
   public function apply(AvatarInterface $avatar, AvatarReply $reply): AvatarReply {
     $board = [];
     $video = NULL;
+    $open = NULL;
+    $sites = (string) $avatar->getAbility('browser_sites');
     $said = [];
     foreach (preg_split('/\R/u', $reply->text) as $line) {
       // "BOARD:" may start a line, or follow what is said on the same line
@@ -74,6 +107,11 @@ final class AvatarScreen {
       // "VIDEO: <link>" plays a video: the first one an answer names.
       $line = preg_replace_callback('/\s*\bVIDEO:\s*(\S+)/u', function ($m) use (&$video) {
         $video ??= self::video($m[1]);
+        return '';
+      }, $line);
+      // "OPEN: <link>" shows a page: the first one an answer names.
+      $line = preg_replace_callback('/\s*\bOPEN:\s*(\S+)/u', function ($m) use (&$open, $sites) {
+        $open ??= self::page($m[1], $sites);
         return '';
       }, $line);
       $parts = preg_split('/\s*\bBOARD:\s?/u', $line);
@@ -89,7 +127,7 @@ final class AvatarScreen {
       }
     }
     $text = trim(implode("\n", $said));
-    if ($text === $reply->text && !$board && !$video) {
+    if ($text === $reply->text && !$board && !$video && !$open) {
       return $reply;
     }
     $actions = $reply->actions;
@@ -98,6 +136,9 @@ final class AvatarScreen {
     }
     if ($video && $avatar->getAbility('videos')) {
       $actions['screen']['video'] = $video;
+    }
+    if ($open && $avatar->getAbility('browser')) {
+      $actions['screen']['open'] = $open;
     }
     return new AvatarReply($text, $reply->gesture, $actions);
   }

@@ -51,6 +51,17 @@
       this.strokes = [];
       this.dirty = false;
       this.root.innerHTML = `
+        <div class="avatar-board__browser" hidden>
+          <div class="avatar-board__bar">
+            <button type="button" class="avatar-board__prev button button--small"></button>
+            <button type="button" class="avatar-board__next button button--small"></button>
+            <span class="avatar-board__address"></span>
+            <a class="avatar-board__tab button button--small" target="_blank" rel="noopener"></a>
+            <button type="button" class="avatar-board__shut button button--small"></button>
+          </div>
+          <div class="avatar-board__window"></div>
+          <p class="avatar-board__note"></p>
+        </div>
         <div class="avatar-board__player" hidden>
           <div class="avatar-board__frame"></div>
           <button type="button" class="avatar-board__back button button--small"></button>
@@ -102,6 +113,25 @@
       wipe.textContent = Drupal.t('Wipe');
       wipe.addEventListener('click', () => this.wipe());
       this.player = root.querySelector('.avatar-board__player');
+      this.browser = root.querySelector('.avatar-board__browser');
+      this.pages = [];
+      this.at = -1;
+      const prev = root.querySelector('.avatar-board__prev');
+      prev.textContent = Drupal.t('Back');
+      prev.addEventListener('click', () => this.go(this.at - 1));
+      const next = root.querySelector('.avatar-board__next');
+      next.textContent = Drupal.t('Forward');
+      next.addEventListener('click', () => this.go(this.at + 1));
+      root.querySelector('.avatar-board__tab').textContent =
+        Drupal.t('Open in a new tab');
+      const shut = root.querySelector('.avatar-board__shut');
+      shut.textContent = this.drawing
+        ? Drupal.t('Back to the board')
+        : Drupal.t('Close the page');
+      shut.addEventListener('click', () => this.closePage());
+      root.querySelector('.avatar-board__note').textContent = Drupal.t(
+        'If the page stays empty, that site does not let itself be shown here: open it in a new tab.',
+      );
       const back = root.querySelector('.avatar-board__back');
       back.textContent = this.drawing
         ? Drupal.t('Back to the board')
@@ -124,6 +154,9 @@
     showVideo(video) {
       if (!video || !video.src) {
         return;
+      }
+      if (this.browser && !this.browser.hidden) {
+        this.closePage();
       }
       const frame = this.player.querySelector('.avatar-board__frame');
       frame.textContent = '';
@@ -153,13 +186,86 @@
     }
 
     /**
-     * Stops the video and shows the board again, or closes a video screen.
+     * Opens a page in the screen's browser.
+     *
+     * @param {string} url
+     *   A page the site allowed: a path of this site or an https address.
      */
-    closeVideo() {
+    showPage(url) {
+      if (!url) {
+        return;
+      }
+      this.closeVideo(true);
+      this.pages = this.pages.slice(0, this.at + 1);
+      this.pages.push(url);
+      this.go(this.pages.length - 1);
+    }
+
+    /**
+     * Shows the n-th page the avatar opened.
+     *
+     * @param {number} n
+     *   Its place in the list.
+     */
+    go(n) {
+      if (n < 0 || n >= this.pages.length) {
+        return;
+      }
+      this.at = n;
+      const url = this.pages[n];
+      const view = this.browser.querySelector('.avatar-board__window');
+      view.textContent = '';
+      const frame = document.createElement('iframe');
+      frame.className = 'avatar-board__page';
+      frame.src = url;
+      frame.title = Drupal.t('A page @name opened', { '@name': this.label });
+      // A page of this site keeps the person signed in; no page may move the
+      // site itself or open windows without a click.
+      frame.sandbox =
+        'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox';
+      frame.referrerPolicy = 'strict-origin-when-cross-origin';
+      frame.loading = 'lazy';
+      view.append(frame);
+      const shown = new URL(url, window.location.href);
+      this.browser.querySelector('.avatar-board__address').textContent =
+        shown.origin === window.location.origin
+          ? shown.pathname + shown.search
+          : shown.href;
+      this.browser.querySelector('.avatar-board__tab').href = shown.href;
+      this.browser.querySelector('.avatar-board__note').hidden =
+        shown.origin === window.location.origin;
+      this.browser.querySelector('.avatar-board__prev').disabled = n === 0;
+      this.browser.querySelector('.avatar-board__next').disabled =
+        n === this.pages.length - 1;
+      this.browser.hidden = false;
+      this.root.classList.add('avatar-board--page');
+      this.open();
+    }
+
+    /**
+     * Closes the browser: back to the board, or closes a page-only screen.
+     */
+    closePage() {
+      this.browser.querySelector('.avatar-board__window').textContent = '';
+      this.browser.hidden = true;
+      this.root.classList.remove('avatar-board--page');
+      if (!this.drawing) {
+        this.root.hidden = true;
+        this.root.closest('.avatar')?.classList.remove('avatar--board-open');
+      }
+    }
+
+    /**
+     * Stops the video and shows the board again, or closes a video screen.
+     *
+     * @param {boolean} keep
+     *   TRUE to keep the screen open, for what shows next.
+     */
+    closeVideo(keep = false) {
       this.player.querySelector('.avatar-board__frame').textContent = '';
       this.player.hidden = true;
       this.root.classList.remove('avatar-board--video');
-      if (!this.drawing) {
+      if (!this.drawing && !keep) {
         this.root.hidden = true;
         this.root.closest('.avatar')?.classList.remove('avatar--board-open');
       }
