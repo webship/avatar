@@ -284,7 +284,10 @@
         draw: Boolean(this.abilities.board),
         map: this.settings.map || null,
       });
-      const tools = this.root.querySelector('.avatar__settings-toggle');
+      // The settings button is there only when the avatar speaks.
+      const tools =
+        this.root.querySelector('.avatar__settings-toggle') ||
+        this.root.querySelector('.avatar__send');
       if (tools && this.abilities.board) {
         const open = document.createElement('button');
         open.type = 'button';
