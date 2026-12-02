@@ -83,11 +83,21 @@ class AvatarPeople {
   }
 
   /**
+   * Whether a field of a person is there and the current user may see it.
+   *
+   * The avatar only tells what the person talking to it could read on the
+   * page themselves.
+   */
+  protected function readable(NodeInterface $person, string $field): bool {
+    return $field !== '' && $person->hasField($field) && $person->get($field)->access('view');
+  }
+
+  /**
    * Returns a person's age in whole years, from a birth date or an age field.
    */
   public function age(AvatarInterface $avatar, NodeInterface $person): ?int {
     $field = $avatar->getPeopleSettings()['birth_date_field'];
-    if ($field === '' || !$person->hasField($field) || $person->get($field)->isEmpty()) {
+    if (!$this->readable($person, $field) || $person->get($field)->isEmpty()) {
       return NULL;
     }
     $value = $person->get($field)->first()->getValue()['value'] ?? NULL;
@@ -123,7 +133,7 @@ class AvatarPeople {
     if ($field !== '' && !$person->hasField($field)) {
       return (string) ($person->get('type')->entity?->label() ?? '');
     }
-    if ($field === '' || $person->get($field)->isEmpty()) {
+    if (!$this->readable($person, $field) || $person->get($field)->isEmpty()) {
       return '';
     }
     $items = $person->get($field);
@@ -150,7 +160,7 @@ class AvatarPeople {
    */
   public function about(AvatarInterface $avatar, NodeInterface $person): string {
     $field = $avatar->getPeopleSettings()['about_field'];
-    if ($field === '' || !$person->hasField($field) || $person->get($field)->isEmpty()) {
+    if (!$this->readable($person, $field) || $person->get($field)->isEmpty()) {
       return '';
     }
     $text = html_entity_decode(strip_tags((string) $person->get($field)->value), ENT_QUOTES | ENT_HTML5);
