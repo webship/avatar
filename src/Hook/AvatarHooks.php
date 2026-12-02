@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Drupal\avatar\Hook;
 
+use Drupal\avatar\Entity\AvatarInterface;
 use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Hook\Attribute\Hook;
 use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\node\NodeInterface;
+use Drupal\user\UserDataInterface;
 
 /**
  * Hook implementations for the Avatar module.
@@ -24,6 +26,7 @@ final class AvatarHooks {
   public function __construct(
     private readonly EntityTypeManagerInterface $entityTypeManager,
     private readonly TimeInterface $time,
+    private readonly UserDataInterface $userData,
   ) {}
 
   /**
@@ -106,6 +109,29 @@ final class AvatarHooks {
     if ($ids) {
       $storage->delete($storage->loadMultiple($ids));
     }
+  }
+
+  /**
+   * Implements hook_ENTITY_TYPE_delete() for avatars.
+   *
+   * When an avatar is removed, what it remembers and the copies people made
+   * of it go too: they would otherwise stay, and come back with an avatar of
+   * the same name.
+   */
+  #[Hook('avatar_delete')]
+  public function avatarDelete(AvatarInterface $avatar): void {
+    $storage = $this->entityTypeManager->getStorage('avatar_memory');
+    do {
+      $ids = $storage->getQuery()
+        ->accessCheck(FALSE)
+        ->condition('avatar', $avatar->id())
+        ->range(0, 200)
+        ->execute();
+      if ($ids) {
+        $storage->delete($storage->loadMultiple($ids));
+      }
+    } while ($ids);
+    $this->userData->delete('avatar', NULL, 'mine:' . $avatar->id());
   }
 
 }

@@ -607,7 +607,16 @@ final class AvatarTest extends KernelTestBase {
 
     // When the person goes, what the avatar remembers about them goes too.
     $person->delete();
-    $this->assertSame(0, (int) \Drupal::entityTypeManager()->getStorage('avatar_memory')->getQuery()->accessCheck(FALSE)->count()->execute());
+    $memories = \Drupal::entityTypeManager()->getStorage('avatar_memory');
+    $this->assertSame(0, (int) $memories->getQuery()->accessCheck(FALSE)->count()->execute());
+
+    // When the avatar goes, what it remembers and people's copies go too.
+    $this->installSchema('user', ['users_data']);
+    $people->remember($avatar, $guest, 'Visits on Sundays.', 'person');
+    \Drupal::service('avatar.mine')->set($avatar, 5, ['size' => 'huge']);
+    $avatar->delete();
+    $this->assertSame(0, (int) $memories->getQuery()->accessCheck(FALSE)->count()->execute());
+    $this->assertNull(\Drupal::service('user.data')->get('avatar', 5, 'mine:family'));
   }
 
 }
