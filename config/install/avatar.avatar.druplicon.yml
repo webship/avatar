@@ -20,7 +20,7 @@ abilities:
   wake_word: false
   wake_names: ''
   pause_ms: 1200
-  space_to_talk: true
+  space_to_talk: false
   cameras: 0
   camera_send: on_request
   moves: true

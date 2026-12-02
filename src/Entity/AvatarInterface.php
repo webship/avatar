@@ -65,7 +65,8 @@ interface AvatarInterface extends ConfigEntityInterface {
    * What a new avatar may do before a site builder changes anything.
    *
    * The microphone, keep listening and the cameras are off: a person turns
-   * them on, and only where the site builder offers them.
+   * them on, and only where the site builder offers them. Hold Space to talk
+   * is off too: a key shortcut is something a site builder chooses.
    */
   public const DEFAULT_ABILITIES = [
     'speaking' => TRUE,
@@ -74,7 +75,7 @@ interface AvatarInterface extends ConfigEntityInterface {
     'wake_word' => FALSE,
     'wake_names' => '',
     'pause_ms' => 1200,
-    'space_to_talk' => TRUE,
+    'space_to_talk' => FALSE,
     'cameras' => 0,
     'camera_send' => 'on_request',
     'moves' => TRUE,

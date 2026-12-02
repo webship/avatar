@@ -97,6 +97,12 @@ final class AvatarTest extends KernelTestBase {
     $this->assertSame(4, $abilities['cameras']);
     $this->assertArrayNotHasKey('flying', $abilities);
 
+    // Hold Space to talk is off until a site builder turns it on.
+    $this->assertFalse(AvatarInterface::DEFAULT_ABILITIES['space_to_talk']);
+    $avatar->setAbilities(['microphone' => TRUE, 'hands_free' => FALSE]);
+    $this->assertFalse($avatar->getAbilities()['space_to_talk']);
+    $avatar->setAbilities(['microphone' => FALSE]);
+
     // Listening for its name and the Space bar are part of the microphone too,
     // and the pause stays between 0.4 and 5 seconds.
     $avatar->setAbilities([

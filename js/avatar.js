@@ -915,13 +915,16 @@
           this.ear.wake(this.ear.mode !== 'wake'),
         );
       }
-      // Hold Space anywhere on the page to talk, when no field is being typed
-      // in. The first avatar of the page answers it.
+      // Hold Space anywhere on the page to talk, when no field, link, control
+      // or dialog has the focus. The first avatar of the page answers it.
       if (mic && this.abilities.space_to_talk) {
         const typing = (target) =>
           target &&
           (target.isContentEditable ||
-            /^(input|textarea|select|button)$/i.test(target.tagName));
+            (target.closest &&
+              target.closest(
+                ':is(input,textarea,select,button,a,summary,[role],[contenteditable],deep-chat,dialog)',
+              )));
         const first = () =>
           document.querySelector('.avatar[data-avatar-id] .avatar__mic') ===
           mic;
