@@ -26,6 +26,7 @@ board:
       css/avatar-board.css: {}
   dependencies:
     - core/drupal
+    - core/drupal.announce
 
 avatar:
   version: VERSION

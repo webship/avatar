@@ -279,30 +279,40 @@
       }
       const box = document.createElement('div');
       box.hidden = true;
+      box.id = `${this.root.id}-board`;
+      box.tabIndex = -1;
       this.root.querySelector('.avatar__stage').after(box);
+      const open = document.createElement('button');
       this.board = new Drupal.AvatarBoard(box, this.settings.label, {
         draw: Boolean(this.abilities.board),
         map: this.settings.map || null,
+        // The board also opens and closes by itself, for what the avatar shows.
+        onToggle: (shown) => open.setAttribute('aria-expanded', String(shown)),
       });
       // The settings button is there only when the avatar speaks.
       const tools =
         this.root.querySelector('.avatar__settings-toggle') ||
         this.root.querySelector('.avatar__send');
       if (tools && this.abilities.board) {
-        const open = document.createElement('button');
         open.type = 'button';
         open.className = 'avatar__board-toggle button';
         open.textContent = Drupal.t('Board');
         open.setAttribute('aria-expanded', 'false');
+        open.setAttribute('aria-controls', box.id);
         open.addEventListener('click', () => {
-          const show = box.hidden;
-          if (show) {
-            this.board.open();
-          } else {
-            box.hidden = true;
-            this.root.classList.remove('avatar--board-open');
+          if (!box.hidden) {
+            this.board.hide();
+            return;
           }
-          open.setAttribute('aria-expanded', String(show));
+          this.board.open();
+          const still = window.matchMedia(
+            '(prefers-reduced-motion: reduce)',
+          ).matches;
+          box.scrollIntoView({
+            behavior: still ? 'auto' : 'smooth',
+            block: 'nearest',
+          });
+          box.focus({ preventScroll: true });
         });
         tools.before(open);
       }

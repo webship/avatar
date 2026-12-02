@@ -85,7 +85,8 @@
      * @param {string} label
      *   The avatar's name.
      * @param {object} options
-     *   draw: FALSE for a screen that only plays videos.
+     *   draw: FALSE for a screen that only plays videos. onToggle: a function
+     *   called with TRUE when the board shows and FALSE when it hides.
      */
     constructor(root, label, options = {}) {
       this.label = label;
@@ -105,6 +106,8 @@
       // the drawing that went with its message.
       this.changes = 0;
       this.taken = -1;
+      // Told when the board shows or hides, such as to keep a button in step.
+      this.onToggle = options.onToggle || (() => {});
       this.root.innerHTML = `
         <div class="avatar-board__city" hidden>
           <div class="avatar-board__bar">
@@ -140,21 +143,30 @@
         </div>`;
       this.lines = root.querySelector('.avatar-board__lines');
       this.canvas = root.querySelector('.avatar-board__canvas');
+      this.canvas.setAttribute(
+        'aria-label',
+        Drupal.t('Drawing space: your drawing goes with your next message'),
+      );
       this.hint = root.querySelector('.avatar-board__hint');
       this.hint.textContent = Drupal.t(
         'Draw here: your drawing goes with your next message.',
       );
       const inks = root.querySelector('.avatar-board__inks');
       inks.setAttribute('aria-label', Drupal.t('Pen color'));
+      // The names of the colors of INKS, in the same order.
+      const names = [
+        Drupal.t('Dark blue'),
+        Drupal.t('Blue'),
+        Drupal.t('Pink'),
+        Drupal.t('Green'),
+        Drupal.t('Orange'),
+      ];
       INKS.forEach((color, i) => {
         const swatch = document.createElement('button');
         swatch.type = 'button';
         swatch.className = 'avatar-board__ink';
         swatch.style.background = color;
-        swatch.setAttribute(
-          'aria-label',
-          Drupal.t('Pen color @n', { '@n': i + 1 }),
-        );
+        swatch.setAttribute('aria-label', names[i]);
         swatch.setAttribute('aria-pressed', String(i === 0));
         swatch.addEventListener('click', () => {
           this.ink = color;
@@ -255,6 +267,11 @@
       this.player.hidden = false;
       this.root.classList.add('avatar-board--video');
       this.open();
+      Drupal.announce(
+        Drupal.t('@name is showing a video on the board.', {
+          '@name': this.label,
+        }),
+      );
     }
 
     /**
@@ -303,6 +320,12 @@
       this.city.hidden = false;
       this.root.classList.add('avatar-board--city');
       this.open();
+      Drupal.announce(
+        Drupal.t('@name is showing a 3D map of @city on the board.', {
+          '@name': this.label,
+          '@city': city.name,
+        }),
+      );
       let maplibre;
       try {
         maplibre = await this.loadMap();
@@ -357,8 +380,7 @@
       this.city.hidden = true;
       this.root.classList.remove('avatar-board--city');
       if (!this.drawing && !keep) {
-        this.root.hidden = true;
-        this.root.closest('.avatar')?.classList.remove('avatar--board-open');
+        this.hide();
       }
     }
 
@@ -379,6 +401,9 @@
       this.pages = this.pages.slice(0, this.at + 1);
       this.pages.push(url);
       this.go(this.pages.length - 1);
+      Drupal.announce(
+        Drupal.t('@name opened a page on the board.', { '@name': this.label }),
+      );
     }
 
     /**
@@ -435,8 +460,7 @@
       this.browser.hidden = true;
       this.root.classList.remove('avatar-board--page');
       if (!this.drawing && !keep) {
-        this.root.hidden = true;
-        this.root.closest('.avatar')?.classList.remove('avatar--board-open');
+        this.hide();
       }
     }
 
@@ -451,8 +475,7 @@
       this.player.hidden = true;
       this.root.classList.remove('avatar-board--video');
       if (!this.drawing && !keep) {
-        this.root.hidden = true;
-        this.root.closest('.avatar')?.classList.remove('avatar--board-open');
+        this.hide();
       }
     }
 
@@ -463,6 +486,16 @@
       this.root.hidden = false;
       this.root.closest('.avatar')?.classList.add('avatar--board-open');
       this.fit();
+      this.onToggle(true);
+    }
+
+    /**
+     * Hides the board.
+     */
+    hide() {
+      this.root.hidden = true;
+      this.root.closest('.avatar')?.classList.remove('avatar--board-open');
+      this.onToggle(false);
     }
 
     /**
