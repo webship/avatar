@@ -312,6 +312,12 @@ final class AvatarTest extends KernelTestBase {
     foreach ($refused as $link) {
       $this->assertNull(AvatarScreen::page($link, $sites), $link);
     }
+    // A site is a host with a dot: "com" alone does not allow every .com site.
+    $this->assertSame('drupal.org', AvatarScreen::site('https://www.Drupal.org/docs'));
+    foreach (['com', '.com', 'https://org/', 'drupal..org', 'dru pal.org'] as $entry) {
+      $this->assertNull(AvatarScreen::site($entry), $entry);
+    }
+    $this->assertNull(AvatarScreen::page('https://example.com/a', "com\nnet"));
     $screen = \Drupal::service('avatar.screen');
     $avatar = Avatar::load('druplicon');
     $text = 'Here it is. OPEN: /node/1 OPEN: /node/2';

@@ -75,13 +75,42 @@ final class AvatarScreen {
       return NULL;
     }
     $host = strtolower(preg_replace('/^www\./i', '', $m[1]));
-    foreach (preg_split('/[\s,]+/', strtolower($sites), -1, PREG_SPLIT_NO_EMPTY) as $site) {
-      $site = preg_replace(['~^https?://~', '~^www\.~', '~/.*$~'], '', $site);
-      if ($site !== '' && ($host === $site || str_ends_with($host, '.' . $site))) {
+    foreach (self::siteEntries($sites) as $entry) {
+      $site = self::site($entry);
+      if ($site !== NULL && ($host === $site || str_ends_with($host, '.' . $site))) {
         return $link;
       }
     }
     return NULL;
+  }
+
+  /**
+   * Splits the allowed sites into their entries.
+   *
+   * @param string $sites
+   *   The allowed sites, one host a line.
+   *
+   * @return string[]
+   *   The entries, as they were written.
+   */
+  public static function siteEntries(string $sites): array {
+    return preg_split('/[\s,]+/', $sites, -1, PREG_SPLIT_NO_EMPTY);
+  }
+
+  /**
+   * Returns the host of an allowed-site entry, or NULL when it is not one.
+   *
+   * A host has at least one dot: "com" alone would allow every .com site.
+   *
+   * @param string $entry
+   *   An entry such as "drupal.org" or "https://www.drupal.org/docs".
+   *
+   * @return string|null
+   *   The host without www., in lower case.
+   */
+  public static function site(string $entry): ?string {
+    $site = preg_replace(['~^https?://~', '~^www\.~', '~[/?#].*$~'], '', strtolower(trim($entry)));
+    return preg_match('/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/', $site) ? $site : NULL;
   }
 
   /**

@@ -7,6 +7,7 @@ namespace Drupal\avatar\Form;
 use Drupal\avatar\AvatarBuilder;
 use Drupal\avatar\AvatarCities;
 use Drupal\avatar\AvatarMindManager;
+use Drupal\avatar\AvatarScreen;
 use Drupal\avatar\Entity\Avatar;
 use Drupal\avatar\Entity\AvatarInterface;
 use Drupal\Component\Utility\UrlHelper;
@@ -422,6 +423,12 @@ class AvatarForm extends EntityForm {
       [$part, $color] = array_map('trim', explode('|', $line, 2)) + [1 => ''];
       if ($part === '' || !preg_match('/^#[0-9a-f]{6}$/i', $color)) {
         $form_state->setErrorByName('look][colors', $this->t('Each color line is a part and a color, such as <code>Hair | #ff8fab</code>: "@line" is not.', ['@line' => $line]));
+        break;
+      }
+    }
+    foreach (AvatarScreen::siteEntries((string) $form_state->getValue(['abilities', 'browser_sites'])) as $entry) {
+      if (AvatarScreen::site($entry) === NULL) {
+        $form_state->setErrorByName('abilities][browser_sites', $this->t('Each site is a host with a dot, such as <code>drupal.org</code>: "@line" is not.', ['@line' => $entry]));
         break;
       }
     }
