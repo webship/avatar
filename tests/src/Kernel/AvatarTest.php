@@ -101,6 +101,49 @@ final class AvatarTest extends KernelTestBase {
   }
 
   /**
+   * What avatars remember from a person follows their account.
+   */
+  public function testAccountCancelAndDelete(): void {
+    $this->installSchema('user', ['users_data']);
+    $person = Node::create(['type' => 'person', 'title' => 'Mia']);
+    $person->save();
+    $storage = $this->container->get('entity_type.manager')->getStorage('avatar_memory');
+    $memory = function ($account, string $note) use ($storage, $person) {
+      $memory = $storage->create([
+        'avatar' => 'druplicon',
+        'subject' => $person->id(),
+        'note' => $note,
+        'source' => 'person',
+        'status' => TRUE,
+        'uid' => $account->id(),
+      ]);
+      $memory->save();
+      return $memory->id();
+    };
+
+    // Blocked, with what they added unpublished.
+    $blocked = $this->createUser();
+    $id = $memory($blocked, 'Mia likes the planets.');
+    $this->container->get('module_handler')->invokeAll('user_cancel', [[], $blocked, 'user_cancel_block_unpublish']);
+    $this->assertFalse($storage->loadUnchanged($id)->isPublished());
+    $this->assertSame((int) $blocked->id(), (int) $storage->loadUnchanged($id)->getOwnerId());
+
+    // Given to Anonymous.
+    $reassigned = $this->createUser();
+    $id = $memory($reassigned, 'Mia plays the piano.');
+    $this->container->get('module_handler')->invokeAll('user_cancel', [[], $reassigned, 'user_cancel_reassign']);
+    $reassigned->delete();
+    $this->assertNotNull($storage->loadUnchanged($id));
+    $this->assertSame(0, (int) $storage->loadUnchanged($id)->getOwnerId());
+
+    // Deleted with the account.
+    $deleted = $this->createUser();
+    $id = $memory($deleted, 'Mia has a cat.');
+    $deleted->delete();
+    $this->assertNull($storage->loadUnchanged($id));
+  }
+
+  /**
    * The Druplicon comes with safe defaults, and recipes can change them.
    */
   public function testDefaultsAndActionMethods(): void {

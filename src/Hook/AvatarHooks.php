@@ -11,6 +11,7 @@ use Drupal\Core\Hook\Attribute\Hook;
 use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\node\NodeInterface;
+use Drupal\user\UserInterface;
 use Drupal\user\UserDataInterface;
 
 /**
@@ -105,6 +106,52 @@ final class AvatarHooks {
     $ids = $storage->getQuery()
       ->accessCheck(FALSE)
       ->condition('subject', $node->id())
+      ->execute();
+    if ($ids) {
+      $storage->delete($storage->loadMultiple($ids));
+    }
+  }
+
+  /**
+   * Implements hook_user_cancel().
+   *
+   * What avatars remember from a person whose account is cancelled follows
+   * the way it is cancelled, as comments do: kept but unapproved, or kept as
+   * added by Anonymous. Deleted with the account: see userPredelete().
+   */
+  #[Hook('user_cancel')]
+  public function userCancel(array $edit, UserInterface $account, string $method): void {
+    if (!in_array($method, ['user_cancel_block_unpublish', 'user_cancel_reassign'], TRUE)) {
+      return;
+    }
+    $storage = $this->entityTypeManager->getStorage('avatar_memory');
+    $ids = $storage->getQuery()
+      ->accessCheck(FALSE)
+      ->condition('uid', $account->id())
+      ->execute();
+    foreach ($storage->loadMultiple($ids) as $memory) {
+      if ($method === 'user_cancel_block_unpublish') {
+        $memory->setUnpublished();
+      }
+      else {
+        $memory->setOwnerId(0);
+      }
+      $memory->save();
+    }
+  }
+
+  /**
+   * Implements hook_ENTITY_TYPE_predelete() for user accounts.
+   *
+   * When an account is deleted, what avatars remember from that person goes
+   * too: nothing points at an account that is no longer there.
+   */
+  #[Hook('user_predelete')]
+  public function userPredelete(UserInterface $account): void {
+    $storage = $this->entityTypeManager->getStorage('avatar_memory');
+    $ids = $storage->getQuery()
+      ->accessCheck(FALSE)
+      ->condition('uid', $account->id())
       ->execute();
     if ($ids) {
       $storage->delete($storage->loadMultiple($ids));
