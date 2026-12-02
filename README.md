@@ -43,6 +43,11 @@ Drupal AI mind, ears and voice, and eyes that can see a camera picture.
   action. Each person may change the size, the colors and the voice for
   themselves in the avatar's *Avatar and voice* menu; their choices are kept
   in their browser, and *Back to the site's look* clears them.
+- **An avatar of their own**: people with the *Have their own avatar*
+  permission press *Make it mine* to keep their copy of an avatar on their
+  account: its character, size, colors, voice and the parts it shows (a hat,
+  a prop). It follows them to every device. The mind, persona and abilities
+  stay the site's.
 - **A 3D stage**: three.js and three-vrm, idle breathing, blinking, a mouth
   that follows the voice, 85 moves for every character, from a wave, a nod and a shrug to a dance, a spin, a peekaboo, a yawn and a salute, some with a little prop by the head or in a hand (stars, hearts, music notes, a book, a magnifier, a telescope, a globe, a rocket) and
   a flying pose for an avatar that flies over the page (the AI Avatar
@@ -71,6 +76,13 @@ Drupal AI mind, ears and voice, and eyes that can see a camera picture.
   `avatar.knowledge` service searches them and reads an item as the person
   talking sees it on its page, published content they may see only; recipes
   set it with the `setKnowledge` config action.
+- **A screen**: beside the avatar, a board it writes on, line by line, and
+  people draw on (the drawing goes with their next message, as a picture);
+  a video player for YouTube (its privacy mode), Vimeo or the site's own
+  video files; a browser for pages of the site, and of the sites you allow;
+  and a 3D map that flies to one of 40 cities. Each is an ability: *Board*,
+  *Videos*, *Browser* (with *Allowed sites*) and *Cities*. The browser never
+  opens pages that sign out, edit, delete or administer.
 - **Minds as plugins**: `#[AvatarMind]` plugins decide how an avatar answers.
 
 ## The avatar studio
@@ -125,7 +137,11 @@ Avatars are meant for homes and schools, where children talk to them.
   avatar uses them, and can change or delete any note. Notes can expire after
   a number of days, and when a person's content is deleted their notes go too.
 - The 3D libraries can be served from your own site instead of the jsDelivr
-  CDN (see below), so visitors' browsers contact no third party.
+  CDN (see below). The screen does reach other sites when it shows them:
+  YouTube (youtube-nocookie.com) or Vimeo for a video, an allowed site in the
+  browser, and for a city the MapLibre library (from `/libraries/maplibre-gl`
+  when there, jsDelivr otherwise) with the OpenFreeMap map tiles. Leave those
+  abilities off to keep visitors' browsers on your site alone.
 
 ## Requirements
 
@@ -153,6 +169,8 @@ offered.
   (three-vrm's `lib` folder) are used when both are there, the jsDelivr CDN
   otherwise.
 - *Administration » Content » Avatar memories*: what avatars remember.
+- For cities, put MapLibre GL JS's `dist` folder in `/libraries/maplibre-gl`
+  to serve it from your site.
 
 On a site with Drupal Canvas, the avatar's import map joins the one Canvas
 keeps for the page.
@@ -190,12 +208,23 @@ final class MyMind extends AvatarMindBase {
 }
 ```
 
-A turn carries the avatar, the message, the camera pictures (for this turn
-only), the conversation so far, when known the person talking, and the page
-the person is on: its title and the places on it (menu links, headings,
-elements marked with `data-avatar-place`) an avatar can fly to and point at. The
-`avatar.people` service gives a mind the people the avatar knows and what it
-remembers about them.
+A turn carries the avatar, the message, the camera pictures and a drawing
+(for this turn only), the conversation so far, and when known the person
+talking. In a chat (AI Avatar), it also carries the page the person is on:
+its title and the places on it (menu links, headings, elements marked with
+`data-avatar-place`) an avatar can fly to and point at. The `avatar.people`
+service gives a mind the people the avatar knows and what it remembers about
+them.
+
+A mind shows things on the screen with lines in its answer, at the start of a
+line or inline. The site takes them out of the words and checks them; each is
+kept only when the avatar has its ability:
+
+- `BOARD: <text>` writes a line on the board.
+- `VIDEO: <link>` plays a YouTube or Vimeo link, or a video file of the site.
+- `OPEN: <link>` opens a path of the site, or an https page of an allowed
+  site.
+- `CITY: <name>` flies to a city the map knows.
 
 ## Development
 
