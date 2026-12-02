@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\Tests\avatar\Kernel;
 
 use Drupal\avatar\AvatarCities;
+use Drupal\avatar\AvatarMine;
 use Drupal\avatar\AvatarReply;
 use Drupal\avatar\AvatarScreen;
 use Drupal\avatar\AvatarTurn;
@@ -381,8 +382,16 @@ final class AvatarTest extends KernelTestBase {
     $this->assertNull($mine->get($avatar, 6), 'Nobody else has it.');
     // A character the site does not offer for this avatar is not kept.
     $this->assertArrayNotHasKey('character', $mine->clean($avatar, ['character' => 'other_module:hero']));
+    // Pages showing their look are cached with a tag of theirs; a change, on
+    // any device, clears it.
+    $tag = AvatarMine::cacheTag(5);
+    $this->assertSame('avatar_mine:5', $tag);
+    $checksum = \Drupal::service('cache_tags.invalidator.checksum');
+    $before = $checksum->getCurrentChecksum([$tag]);
     $mine->delete($avatar, 5);
     $this->assertNull($mine->get($avatar, 5));
+    $checksum->reset();
+    $this->assertNotSame($before, $checksum->getCurrentChecksum([$tag]));
   }
 
   /**

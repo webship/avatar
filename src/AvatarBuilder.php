@@ -171,6 +171,8 @@ class AvatarBuilder {
       return [];
     }
     $cache->addCacheContexts(['user']);
+    // A change to their look, on any device, shows on the next page.
+    $cache->addCacheTags([AvatarMine::cacheTag((int) $this->currentUser->id())]);
     $url = Url::fromRoute('avatar.mine', ['avatar' => $avatar->id()])->toString(TRUE);
     $cache->addCacheableDependency($url);
     return [

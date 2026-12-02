@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\avatar;
 
 use Drupal\avatar\Entity\AvatarInterface;
+use Drupal\Core\Cache\CacheTagsInvalidatorInterface;
 use Drupal\user\UserDataInterface;
 
 /**
@@ -28,7 +29,15 @@ final class AvatarMine {
    */
   public function __construct(
     private readonly UserDataInterface $userData,
+    private readonly CacheTagsInvalidatorInterface $cacheTagsInvalidator,
   ) {}
+
+  /**
+   * The cache tag of a person's own looks: pages showing them carry it.
+   */
+  public static function cacheTag(int $uid): string {
+    return 'avatar_mine:' . $uid;
+  }
 
   /**
    * Returns a person's own look for an avatar, or NULL when they have none.
@@ -50,6 +59,7 @@ final class AvatarMine {
   public function set(AvatarInterface $avatar, int $uid, array $look): array {
     $look = $this->clean($avatar, $look);
     $this->userData->set('avatar', $uid, 'mine:' . $avatar->id(), $look);
+    $this->cacheTagsInvalidator->invalidateTags([self::cacheTag($uid)]);
     return $look;
   }
 
@@ -58,6 +68,7 @@ final class AvatarMine {
    */
   public function delete(AvatarInterface $avatar, int $uid): void {
     $this->userData->delete('avatar', $uid, 'mine:' . $avatar->id());
+    $this->cacheTagsInvalidator->invalidateTags([self::cacheTag($uid)]);
   }
 
   /**
