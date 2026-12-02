@@ -52,9 +52,8 @@ const GIRL_LOOK = { colors: GIRL, glow: 0.28, lit: 1, rough: 0.85, tipRise: 0.45
 const LONG = { style: 'flowing', color: 0xef76a6, deep: 0xe0649a };
 FRIENDS.drop_girl = { name: 'Drop girl', body: 0xef76a6, wear: ['lashes', 'hair'], hair: LONG, ...GIRL_LOOK };
 // The pink Druplicon: the Druplicon exactly, only in the girls' colours.
-// The Pink Druplicon keeps its pink: the Druplicon's shape, pink from head to toe.
-const PINK = { drop: 0xf8bfc8, meridian: 0xfde3e8, dropDeep: 0xf8bfc8, glove: 0xf8bfc8, gloveSeam: 0xe08aa6, pupil: 0x4a1f35, blush: 0xff6b93 };
-FRIENDS.drop_pink = { name: 'Pink Druplicon', wear: [], colors: PINK, glow: 0.32 };
+// The Pink Druplicon: the Druplicon's shape in the females' soft pink, lit the same way.
+FRIENDS.drop_pink = { name: 'Pink Druplicon', wear: [], colors: GIRL, glow: GIRL_LOOK.glow, lit: GIRL_LOOK.lit, rough: GIRL_LOOK.rough };
 // The boy with hair: short hair, the drop's tip a quiff.
 FRIENDS.drop_boy_hair = { name: 'Drop boy with hair', wear: ['hair'], hair: { style: 'short', color: 0x3b2a20 } };
 for (const [key, v] of Object.entries(FRIENDS)) {
