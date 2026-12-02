@@ -236,3 +236,14 @@ avatar.move.*:
               right:
                 type: string
                 label: 'Right hand shape'
+
+block.settings.avatar:
+  type: block_settings
+  label: 'Avatar block'
+  mapping:
+    avatar:
+      type: string
+      label: 'Avatar'
+    height:
+      type: integer
+      label: 'Height, in pixels'

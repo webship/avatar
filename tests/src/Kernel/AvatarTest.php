@@ -10,6 +10,7 @@ use Drupal\avatar\AvatarScreen;
 use Drupal\avatar\AvatarTurn;
 use Drupal\avatar\Entity\Avatar;
 use Drupal\avatar\Entity\AvatarInterface;
+use Drupal\block\Entity\Block;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\KernelTests\KernelTestBase;
@@ -382,6 +383,24 @@ final class AvatarTest extends KernelTestBase {
     $this->assertArrayNotHasKey('character', $mine->clean($avatar, ['character' => 'other_module:hero']));
     $mine->delete($avatar, 5);
     $this->assertNull($mine->get($avatar, 5));
+  }
+
+  /**
+   * The avatar block keeps its settings in config that has a schema.
+   */
+  public function testBlock(): void {
+    $this->enableModules(['block']);
+    \Drupal::service('theme_installer')->install(['stark']);
+    // Strict schema checking in kernel tests fails the save without one.
+    $block = Block::create([
+      'id' => 'helper',
+      'theme' => 'stark',
+      'region' => 'content',
+      'plugin' => 'avatar',
+      'settings' => ['avatar' => 'druplicon', 'height' => 360],
+    ]);
+    $block->save();
+    $this->assertSame(360, Block::load('helper')->getPlugin()->getConfiguration()['height']);
   }
 
   /**
