@@ -34,8 +34,12 @@
      *   The element to fill.
      * @param {string} label
      *   The avatar's name.
+     * @param {object} options
+     *   draw: FALSE for a screen that only plays videos.
      */
-    constructor(root, label) {
+    constructor(root, label, options = {}) {
+      this.label = label;
+      this.drawing = options.draw !== false;
       this.root = root;
       this.root.classList.add('avatar-board');
       this.root.setAttribute('role', 'region');
@@ -47,6 +51,10 @@
       this.strokes = [];
       this.dirty = false;
       this.root.innerHTML = `
+        <div class="avatar-board__player" hidden>
+          <div class="avatar-board__frame"></div>
+          <button type="button" class="avatar-board__back button button--small"></button>
+        </div>
         <div class="avatar-board__surface">
           <ol class="avatar-board__lines" aria-live="polite"></ol>
           <canvas class="avatar-board__canvas"></canvas>
@@ -93,8 +101,68 @@
       const wipe = root.querySelector('.avatar-board__wipe');
       wipe.textContent = Drupal.t('Wipe');
       wipe.addEventListener('click', () => this.wipe());
+      this.player = root.querySelector('.avatar-board__player');
+      const back = root.querySelector('.avatar-board__back');
+      back.textContent = this.drawing
+        ? Drupal.t('Back to the board')
+        : Drupal.t('Close the video');
+      back.addEventListener('click', () => this.closeVideo());
+      if (!this.drawing) {
+        root.querySelector('.avatar-board__surface').hidden = true;
+        root.querySelector('.avatar-board__tools').hidden = true;
+      }
       this.setUpPen();
       new ResizeObserver(() => this.fit()).observe(this.canvas);
+    }
+
+    /**
+     * Plays a video on the screen.
+     *
+     * @param {object} video
+     *   kind (youtube, vimeo or file) and src, as the site checked them.
+     */
+    showVideo(video) {
+      if (!video || !video.src) {
+        return;
+      }
+      const frame = this.player.querySelector('.avatar-board__frame');
+      frame.textContent = '';
+      let media;
+      if (video.kind === 'file') {
+        media = document.createElement('video');
+        media.controls = true;
+        media.preload = 'metadata';
+        media.src = video.src;
+      } else {
+        media = document.createElement('iframe');
+        media.src = video.src;
+        media.allow =
+          'accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen';
+        media.allowFullscreen = true;
+        media.referrerPolicy = 'strict-origin-when-cross-origin';
+        media.loading = 'lazy';
+      }
+      media.className = 'avatar-board__media';
+      media.title = Drupal.t('A video @name is showing', {
+        '@name': this.label,
+      });
+      frame.append(media);
+      this.player.hidden = false;
+      this.root.classList.add('avatar-board--video');
+      this.open();
+    }
+
+    /**
+     * Stops the video and shows the board again, or closes a video screen.
+     */
+    closeVideo() {
+      this.player.querySelector('.avatar-board__frame').textContent = '';
+      this.player.hidden = true;
+      this.root.classList.remove('avatar-board--video');
+      if (!this.drawing) {
+        this.root.hidden = true;
+        this.root.closest('.avatar')?.classList.remove('avatar--board-open');
+      }
     }
 
     /**

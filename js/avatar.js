@@ -265,15 +265,20 @@
      * The board beside the avatar, when it has one.
      */
     setUpBoard() {
-      if (!this.abilities.board || !Drupal.AvatarBoard) {
+      if (
+        (!this.abilities.board && !this.abilities.videos) ||
+        !Drupal.AvatarBoard
+      ) {
         return;
       }
       const box = document.createElement('div');
       box.hidden = true;
       this.root.querySelector('.avatar__stage').after(box);
-      this.board = new Drupal.AvatarBoard(box, this.settings.label);
+      this.board = new Drupal.AvatarBoard(box, this.settings.label, {
+        draw: Boolean(this.abilities.board),
+      });
       const tools = this.root.querySelector('.avatar__settings-toggle');
-      if (tools) {
+      if (tools && this.abilities.board) {
         const open = document.createElement('button');
         open.type = 'button';
         open.className = 'avatar__board-toggle button';
@@ -296,6 +301,9 @@
     act(actions) {
       if (this.board && actions.screen && Array.isArray(actions.screen.board)) {
         this.board.write(actions.screen.board);
+      }
+      if (this.board && actions.screen && actions.screen.video) {
+        this.board.showVideo(actions.screen.video);
       }
       const button = this.root.querySelector('.avatar__camera');
       if (actions.camera === 'ask' && button && !this.cameras.size) {

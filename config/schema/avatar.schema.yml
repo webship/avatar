@@ -112,6 +112,9 @@ avatar.avatar.*:
         board:
           type: boolean
           label: 'Board'
+        videos:
+          type: boolean
+          label: 'Videos'
     knowledge:
       type: mapping
       label: 'What it may look up'

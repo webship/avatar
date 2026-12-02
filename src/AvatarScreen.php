@@ -12,6 +12,7 @@ use Drupal\avatar\Entity\AvatarInterface;
  * A mind may put instructions for the screen beside the avatar in its answer:
  * "BOARD: <text>" writes a line on the board, at the start of a line or after
  * what is said on the same line ("Here is how. BOARD: 1. Open BOARD: 2. Go").
+ * "VIDEO: <link>" plays a YouTube or Vimeo video, or a video file of this site.
  * They are taken out of what the avatar says and kept only when the avatar has
  * the ability, so a mind cannot show what the site builder did not allow.
  */
@@ -28,6 +29,30 @@ final class AvatarScreen {
   public const MAX_BOARD_LINE = 160;
 
   /**
+   * Returns how to play a video link, or NULL when it may not play.
+   *
+   * @param string $link
+   *   A YouTube or Vimeo link, or the path of a video file on this site.
+   *
+   * @return array|null
+   *   "kind" (youtube, vimeo or file) and "src": the player's address.
+   */
+  public static function video(string $link): ?array {
+    $link = trim($link);
+    if (preg_match('~^https?://(?:www\.|m\.)?(?:youtube\.com/(?:watch\?(?:.*&)?v=|embed/|shorts/)|youtu\.be/|youtube-nocookie\.com/embed/)([A-Za-z0-9_-]{11})~', $link, $m)) {
+      return ['kind' => 'youtube', 'src' => 'https://www.youtube-nocookie.com/embed/' . $m[1] . '?rel=0'];
+    }
+    if (preg_match('~^https?://(?:www\.)?(?:vimeo\.com/|player\.vimeo\.com/video/)(\d{4,12})~', $link, $m)) {
+      return ['kind' => 'vimeo', 'src' => 'https://player.vimeo.com/video/' . $m[1]];
+    }
+    // A file of this site: a path, never another host.
+    if (preg_match('~^/(?!/)[^\s?#]+\.(?:mp4|webm|ogv|ogg)(?:\?[^\s#]*)?$~i', $link)) {
+      return ['kind' => 'file', 'src' => $link];
+    }
+    return NULL;
+  }
+
+  /**
    * Takes the screen's lines out of a reply and puts them in its actions.
    *
    * @param \Drupal\avatar\Entity\AvatarInterface $avatar
@@ -41,10 +66,16 @@ final class AvatarScreen {
    */
   public function apply(AvatarInterface $avatar, AvatarReply $reply): AvatarReply {
     $board = [];
+    $video = NULL;
     $said = [];
     foreach (preg_split('/\R/u', $reply->text) as $line) {
       // "BOARD:" may start a line, or follow what is said on the same line
       // (a scripted answer is one line): each one starts a line on the board.
+      // "VIDEO: <link>" plays a video: the first one an answer names.
+      $line = preg_replace_callback('/\s*\bVIDEO:\s*(\S+)/u', function ($m) use (&$video) {
+        $video ??= self::video($m[1]);
+        return '';
+      }, $line);
       $parts = preg_split('/\s*\bBOARD:\s?/u', $line);
       $first = array_shift($parts);
       if (trim($first) !== '' || !$parts) {
@@ -58,12 +89,15 @@ final class AvatarScreen {
       }
     }
     $text = trim(implode("\n", $said));
-    if ($text === $reply->text && !$board) {
+    if ($text === $reply->text && !$board && !$video) {
       return $reply;
     }
     $actions = $reply->actions;
     if ($board && $avatar->getAbility('board')) {
       $actions['screen']['board'] = $board;
+    }
+    if ($video && $avatar->getAbility('videos')) {
+      $actions['screen']['video'] = $video;
     }
     return new AvatarReply($text, $reply->gesture, $actions);
   }

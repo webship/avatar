@@ -291,6 +291,12 @@ class AvatarForm extends EntityForm {
       '#description' => $this->t('A board beside the avatar on its own page: it writes on it, such as the steps of an answer, and a person may draw on it; the drawing goes with their next message.'),
       '#default_value' => $abilities['board'],
     ];
+    $form['abilities']['videos'] = [
+      '#type' => 'checkbox',
+      '#title' => $this->t('Videos'),
+      '#description' => $this->t('It plays a video beside it on its own page: from YouTube (in its privacy mode), Vimeo, or a video file of this site. Nothing else plays.'),
+      '#default_value' => $abilities['videos'],
+    ];
 
     $types = [];
     foreach ($this->entityTypeManager->getStorage('node_type')->loadMultiple() as $type) {
@@ -492,6 +498,7 @@ class AvatarForm extends EntityForm {
       'memory_review' => (bool) $abilities['memory_review'],
       'memory_days' => max(0, (int) $abilities['memory_days']),
       'board' => (bool) $abilities['board'],
+      'videos' => (bool) $abilities['videos'],
     ]);
     $people = $values['people'];
     $entity->set('people', [

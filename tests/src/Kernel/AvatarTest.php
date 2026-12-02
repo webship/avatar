@@ -247,6 +247,48 @@ final class AvatarTest extends KernelTestBase {
   }
 
   /**
+   * Only YouTube, Vimeo and the site's own files play, when allowed.
+   */
+  public function testVideo(): void {
+    $yt = ['kind' => 'youtube', 'src' => 'https://www.youtube-nocookie.com/embed/abcdefghijk?rel=0'];
+    foreach ([
+      'https://www.youtube.com/watch?v=abcdefghijk',
+      'https://youtube.com/watch?feature=share&v=abcdefghijk',
+      'https://youtu.be/abcdefghijk',
+      'https://www.youtube.com/shorts/abcdefghijk',
+      'https://www.youtube-nocookie.com/embed/abcdefghijk',
+    ] as $link) {
+      $this->assertSame($yt, AvatarScreen::video($link), $link);
+    }
+    $this->assertSame(['kind' => 'vimeo', 'src' => 'https://player.vimeo.com/video/76979871'], AvatarScreen::video('https://vimeo.com/76979871'));
+    $this->assertSame(['kind' => 'file', 'src' => '/sites/default/files/intro.mp4'], AvatarScreen::video('/sites/default/files/intro.mp4'));
+    $refused = [
+      'https://example.com/a.mp4',
+      '//evil.example/a.mp4',
+      'javascript:alert(1)',
+      '/files/notes.pdf',
+      'https://www.youtube.com/watch?v=short',
+    ];
+    foreach ($refused as $link) {
+      $this->assertNull(AvatarScreen::video($link), $link);
+    }
+    $screen = \Drupal::service('avatar.screen');
+    $avatar = Avatar::load('druplicon');
+    $text = 'Watch this. VIDEO: https://youtu.be/abcdefghijk VIDEO: https://vimeo.com/76979871';
+    $reply = $screen->apply($avatar, new AvatarReply($text));
+    $this->assertSame('Watch this.', $reply->text);
+    $this->assertArrayNotHasKey('screen', $reply->actions, 'No video without the ability.');
+    $abilities = $avatar->getAbilities();
+    $abilities['videos'] = TRUE;
+    $avatar->set('abilities', $abilities);
+    $reply = $screen->apply($avatar, new AvatarReply($text));
+    $this->assertSame($yt, $reply->actions['screen']['video'], 'The first video plays.');
+    $reply = $screen->apply($avatar, new AvatarReply('Look: VIDEO: https://example.com/a.mp4'));
+    $this->assertSame('Look:', $reply->text);
+    $this->assertArrayNotHasKey('screen', $reply->actions, 'Another site does not play.');
+  }
+
+  /**
    * A person's own copy of an avatar is kept on their account, cleaned.
    */
   public function testMine(): void {
