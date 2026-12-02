@@ -42,10 +42,12 @@ const FRIENDS = {
 // The girl drop friend: a pink drop, candy-pink limbs and eyelashes, in each space's outfit too:
 // drop_girl and drop_<space>_girl.
 // One colour from head to toe: the arms, legs and gloves follow the body; the shoes stay white.
-// White from head to toe by default: the body, arms, legs and gloves; a soft grey-blue outline and a rose
-// smile, so the face and the shape still read on a light page. People may change the colours.
-const GIRL = { drop: 0xf4f6f9, meridian: 0xffffff, dropDeep: 0xf4f6f9, glove: 0xf4f6f9, gloveSeam: 0x9fb3c8, outline: 0x9fb3c8, face: 0xe0649a, pupil: 0x4a1f35, blush: 0xff6b93 };
-const GIRL_LOOK = { colors: GIRL, glow: 0.32, tipRise: 0.45 };
+// A soft pink from head to toe by default (#f6dde9): the body,
+// arms, legs and gloves, much lighter than the candy-pink hair, with a rose outline and smile so the
+// face and the shape still read on a light page. People may change the colours.
+const GIRL = { drop: 0xf6dde9, meridian: 0xfbeef4, dropDeep: 0xf6dde9, glove: 0xf6dde9, gloveSeam: 0xe08aa6, outline: 0xe8a6c3, face: 0xe0649a, pupil: 0x4a1f35, blush: 0xff6b93 };
+// Lit softly: the full colour, a little of it as glow, a soft matte surface.
+const GIRL_LOOK = { colors: GIRL, glow: 0.28, lit: 1, rough: 0.85, tipRise: 0.45 };
 // Candy-pink hair, the colour of the girls' drop family, deeper than the drop so the two read apart.
 const LONG = { style: 'flowing', color: 0xef76a6, deep: 0xe0649a };
 FRIENDS.drop_girl = { name: 'Drop girl', body: 0xef76a6, wear: ['lashes', 'hair'], hair: LONG, ...GIRL_LOOK };
@@ -95,7 +97,7 @@ Object.assign(C, VERSION.colors || {});
 // or skeuomorphic modelling", as the redesign asks). The page's studio light is bright and warm, so
 // the lit colour is set darker and only a little glow is added: measured on the page, the middle of
 // the drop then renders as Drupal blue (#0678be) instead of a pale sky blue.
-const mat = (color, name) => new THREE.MeshStandardMaterial({ color: new THREE.Color(color).multiplyScalar(VERSION.glow ? 0.7 : 0.78), emissive: color, emissiveIntensity: VERSION.glow || 0.15, roughness: 1, metalness: 0, name });
+const mat = (color, name) => new THREE.MeshStandardMaterial({ color: new THREE.Color(color).multiplyScalar(VERSION.lit || (VERSION.glow ? 0.7 : 0.78)), emissive: color, emissiveIntensity: VERSION.glow || 0.15, roughness: VERSION.rough || 1, metalness: 0, name });
 // Truly flat (glTF KHR_materials_unlit): the face and the outline, exactly their colour from any side.
 const flat = (color, name, extra = {}) => new THREE.MeshBasicMaterial({ color, name, ...extra });
 
