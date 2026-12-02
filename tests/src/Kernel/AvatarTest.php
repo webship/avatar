@@ -9,6 +9,7 @@ use Drupal\avatar\AvatarMine;
 use Drupal\avatar\AvatarReply;
 use Drupal\avatar\AvatarScreen;
 use Drupal\avatar\AvatarTurn;
+use Drupal\avatar\Controller\AvatarController;
 use Drupal\avatar\Entity\Avatar;
 use Drupal\avatar\Entity\AvatarInterface;
 use Drupal\block\Entity\Block;
@@ -156,6 +157,26 @@ final class AvatarTest extends KernelTestBase {
     // An empty picture is the Druplicon again.
     $avatar->set('picture', '');
     $this->assertSame('druplicon', $avatar->getPicture());
+  }
+
+  /**
+   * A camera still or a drawing is a picture of at most 4096 pixels a side.
+   */
+  public function testImageSize(): void {
+    $controller = \Drupal::classResolver()->getInstanceFromDefinition(AvatarController::class);
+    $decode = new \ReflectionMethod($controller, 'decodeImage');
+    // Only the header of a PNG: its width and height are all that is read.
+    $png = function (int $width, int $height): string {
+      $header = 'IHDR' . pack('NN', $width, $height) . "\x08\x02\x00\x00\x00";
+      $bytes = "\x89PNG\r\n\x1a\n" . pack('N', 13) . $header . pack('N', crc32($header));
+      return 'data:image/png;base64,' . base64_encode($bytes);
+    };
+    $this->assertSame('image/png', $decode->invoke($controller, $png(640, 480))['mime']);
+    $this->assertSame('image/png', $decode->invoke($controller, $png(4096, 4096))['mime']);
+    $this->assertNull($decode->invoke($controller, $png(4097, 10)), 'Too wide.');
+    $this->assertNull($decode->invoke($controller, $png(10, 30000)), 'Too tall.');
+    $text = 'data:image/png;base64,' . base64_encode('not a picture');
+    $this->assertNull($decode->invoke($controller, $text), 'Not a picture.');
   }
 
   /**

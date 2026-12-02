@@ -11,6 +11,7 @@ gltf
 handheart
 hatoff
 hideable
+IHDR
 importmap
 infobars
 jsdelivr

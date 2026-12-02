@@ -39,6 +39,11 @@ final class AvatarController extends ControllerBase {
   private const MAX_IMAGE_BYTES = 2_000_000;
 
   /**
+   * The widest or tallest camera still or drawing, in pixels.
+   */
+  private const MAX_IMAGE_SIDE = 4096;
+
+  /**
    * Turns a person may take per minute before being asked to slow down.
    */
   private const FLOOD_LIMIT = 30;
@@ -178,7 +183,7 @@ final class AvatarController extends ControllerBase {
    *
    * @return array{mime: string, data: string}|null
    *   The MIME type and the bytes, or NULL when it is not a JPEG, PNG or WebP
-   *   picture of a sensible size.
+   *   picture of a sensible size: at most 4096 pixels on each side.
    */
   private function decodeImage(string $url): ?array {
     if (!preg_match('#^data:(image/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$#', $url, $match)) {
@@ -190,6 +195,10 @@ final class AvatarController extends ControllerBase {
     }
     $info = @getimagesizefromstring($data);
     if (!$info || ($info['mime'] ?? '') !== $match[1]) {
+      return NULL;
+    }
+    // A small file can still be a huge picture once decoded.
+    if ($info[0] < 1 || $info[1] < 1 || $info[0] > self::MAX_IMAGE_SIDE || $info[1] > self::MAX_IMAGE_SIDE) {
       return NULL;
     }
     return ['mime' => $match[1], 'data' => $data];
