@@ -1,4 +1,8 @@
 /* The board beside an avatar: light, like the avatar's stage. */
+/* A closed part of the screen stays closed, whatever display it has. */
+.avatar-board [hidden] {
+  display: none !important;
+}
 .avatar--board-open.avatar--full {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
