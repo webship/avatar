@@ -6,16 +6,15 @@ Talking avatars that site builders manage: a 3D character with a voice, ears
 and eyes, that remembers the people it knows. Place one with the **Avatar**
 block, or open its own page at `/avatar/{id}`.
 
-The module comes with two avatars built in code (`tools/build-druplicon.mjs`):
-the **Druplicon**, the Drupal drop, the default, and the **Pink Druplicon**,
-its sister: the same drop, pink from head to toe.
+The module comes with one avatar built in code (`tools/build-druplicon.mjs`):
+the **Druplicon**, the Drupal drop.
 
-![Druplicon](images/druplicon-face.png) ![Pink Druplicon](images/drop_pink-face.png)
+![Druplicon](images/druplicon-face.png)
 
 Each person may change their colors, size and voice in the avatar's *Avatar
 and voice* menu, and pick another character the site offers for the avatar
-(*Other characters a person may pick* in the avatar form), such as the female
-of a male guide. The module also comes with a **scripted mind** that answers
+(*Other characters a person may pick* in the avatar form), such as another
+module's character. The module also comes with a **scripted mind** that answers
 from keywords you write, so an avatar works with no AI at all.
 
 The same builder makes **drop friends** on the Druplicon for other modules to
@@ -25,8 +24,9 @@ Space ships a male and a female for each of its spaces this way, and an avatar
 uses one as `<module>:<keyword>`.
 
 Avatars that used the characters of 1.0.0-alpha1 (Cora, Professor Sage, The
-Explainer, Coach, Nurse, Inspector) or of 1.0.0-alpha2 (Lulu and her versions)
-move to the Druplicon or the Pink Druplicon when the site runs its updates.
+Explainer, Coach, Nurse, Inspector), of 1.0.0-alpha2 (Lulu and her versions)
+or the Pink Druplicon of the betas move to the Druplicon when the site runs its
+updates.
 
 The [AI Avatar](https://www.drupal.org/project/ai_avatar) module gives an avatar a
 Drupal AI mind, ears and voice, and eyes that can see a camera picture.
@@ -34,7 +34,7 @@ Drupal AI mind, ears and voice, and eyes that can see a camera picture.
 ## Features
 
 - **Avatars as configuration**: name, persona, greeting, model (the Druplicon,
-  the Pink Druplicon, another module's character, or any VRM 1.0 file), picture, voice, abilities and mind, at
+  another module's character, or any VRM 1.0 file), picture, voice, abilities and mind, at
   *Administration » Structure » Avatars*. Recipes can change them with the
   `setAbilities`, `setPeopleSettings`, `setVoice`, `setLook` and `setMind` config actions.
 - **Its look, for the site and for each person**: the size of the stage
@@ -89,8 +89,7 @@ Drupal AI mind, ears and voice, and eyes that can see a camera picture.
 
 *Structure » Avatars » Studio* shows an avatar on its stage. Pick any avatar,
 play every gesture that comes with the module and every move of your own, and
-start a new avatar like the Druplicon or the Pink Druplicon (the add form
-opens with that look).
+start a new avatar like the Druplicon (the add form opens with that look).
 
 **Moves of your own** (*Structure » Avatars » Moves*) are configuration: a
 name, a length in seconds and keyframes in YAML. Each keyframe is a point of
@@ -234,7 +233,6 @@ kept only when the avatar has its ability:
   CI runs them on a fresh Drupal CMS.
 - The Druplicon: `npm install && npm run build:druplicon` writes
   `models/druplicon.vrm`.
-- The Pink Druplicon: `npm run build:friends` writes `models/drop_pink.vrm`.
 - Drop friends for another module: `node tools/build-friends.mjs --out <dir>
   <keyword>` (`tools/build-druplicon.mjs --list` names the presets in
   `FRIENDS`).

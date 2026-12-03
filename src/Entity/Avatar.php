@@ -170,14 +170,14 @@ class Avatar extends ConfigEntityBase implements AvatarInterface {
    * {@inheritdoc}
    */
   public function getModel(): string {
-    return $this->model !== '' ? $this->model : 'druplicon';
+    return self::RETIRED[$this->model] ?? ($this->model !== '' ? $this->model : 'druplicon');
   }
 
   /**
    * {@inheritdoc}
    */
   public function getPicture(): string {
-    return $this->picture !== '' ? $this->picture : 'druplicon';
+    return self::RETIRED[$this->picture] ?? ($this->picture !== '' ? $this->picture : 'druplicon');
   }
 
   /**
