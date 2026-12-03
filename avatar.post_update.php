@@ -54,16 +54,6 @@ function _avatar_move_retired(): string {
     }
   }
   return $moved
-    ? (string) t('Moved to the Druplicon: @list.', ['@list' => implode(', ', $moved)])
+    ? (string) t('Moved to the Druplicon or the Pink Druplicon: @list.', ['@list' => implode(', ', $moved)])
     : (string) t('No avatar used a retired character.');
-}
-
-/**
- * Moves avatars from the Pink Druplicon to the Druplicon.
- *
- * The module ships the Druplicon only. The Pink Druplicon that came with it
- * stays on the site as an avatar of its own, drawn as the Druplicon.
- */
-function avatar_post_update_druplicon_only(): string {
-  return _avatar_move_retired();
 }

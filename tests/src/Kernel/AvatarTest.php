@@ -275,12 +275,12 @@ final class AvatarTest extends KernelTestBase {
   }
 
   /**
-   * The Druplicon comes with the module.
+   * The Druplicon is the avatar installed; the Pink Druplicon is an option.
    */
   public function testCharacters(): void {
     $builder = \Drupal::service('avatar.builder');
     $module = \Drupal::service('extension.list.module')->getPath('avatar');
-    $this->assertSame(['druplicon'], array_keys(AvatarInterface::CHARACTERS));
+    $this->assertSame(['druplicon', 'drop_pink'], array_keys(AvatarInterface::CHARACTERS));
     foreach (array_keys(AvatarInterface::CHARACTERS) as $keyword) {
       $this->assertFileExists("$module/models/$keyword.vrm");
       $this->assertFileExists("$module/images/$keyword.png");
@@ -291,12 +291,15 @@ final class AvatarTest extends KernelTestBase {
       $this->assertArrayHasKey($new, AvatarInterface::CHARACTERS, "$old is followed by $new.");
       $this->assertFileDoesNotExist("$module/models/$old.vrm");
     }
-    $this->assertNull(Avatar::load('drop_pink'), 'The Pink Druplicon no longer comes with the module.');
+    $this->assertSame(['druplicon'], array_keys(Avatar::loadMultiple()), 'Only the Druplicon is installed.');
     $avatar = Avatar::load('druplicon');
-    $this->assertStringEndsWith("$module/images/druplicon.png", $builder->pictureUrl($avatar));
-    $this->assertStringEndsWith("$module/images/druplicon-face.png", $builder->pictureUrl($avatar, NULL, TRUE));
+    $avatar->set('model', 'drop_pink');
+    $avatar->set('picture', 'drop_pink');
+    $this->assertSame('drop_pink', $avatar->getModel());
+    $this->assertStringEndsWith("$module/images/drop_pink.png", $builder->pictureUrl($avatar));
+    $this->assertStringEndsWith("$module/images/drop_pink-face.png", $builder->pictureUrl($avatar, NULL, TRUE));
     $settings = $builder->build($avatar)['#attached']['drupalSettings']['avatar']['avatars']['druplicon'];
-    $this->assertStringEndsWith('/models/druplicon.vrm', $settings['model']);
+    $this->assertStringEndsWith('/models/drop_pink.vrm', $settings['model']);
 
     // A character another module ships: module:name, wherever it is installed.
     $avatar->set('model', 'avatar:druplicon');
@@ -308,16 +311,16 @@ final class AvatarTest extends KernelTestBase {
     $settings = $builder->build($avatar)['#attached']['drupalSettings']['avatar']['avatars']['druplicon'];
     $this->assertStringEndsWith("$module/models/druplicon.vrm", $settings['model']);
 
-    // A retired character, from a recipe or an old export, is drawn as the
-    // one in its place, before the updates run.
-    $avatar->set('model', 'drop_pink');
-    $avatar->set('picture', 'drop_pink');
-    $this->assertSame('druplicon', $avatar->getModel());
-    $this->assertStringEndsWith("$module/images/druplicon-face.png", $builder->pictureUrl($avatar, NULL, TRUE));
+    // Another avatar may use one of them.
+    $druplicon = Avatar::load('druplicon');
+    $druplicon->set('model', 'druplicon');
+    $druplicon->set('model', 'drop_pink');
+    $druplicon->set('picture', 'drop_pink');
+    $this->assertStringEndsWith("$module/images/drop_pink-face.png", $builder->pictureUrl($druplicon, NULL, TRUE));
   }
 
   /**
-   * The updates move avatars from retired characters to the Druplicon.
+   * The updates move avatars from retired characters to the two Druplicons.
    */
   public function testRetiredCharacters(): void {
     require_once \Drupal::service('extension.list.module')->getPath('avatar') . '/avatar.post_update.php';
@@ -330,17 +333,20 @@ final class AvatarTest extends KernelTestBase {
     Avatar::create(['id' => 'old_coach', 'label' => 'Old coach', 'model' => 'drop_club', 'picture' => 'coach'])->save();
     Avatar::create(['id' => 'old_lulu', 'label' => 'Old Lulu', 'model' => 'lulu_clinic', 'picture' => 'drop_girl'])->save();
     Avatar::create(['id' => 'own', 'label' => 'Own', 'model' => 'https://example.com/own.vrm', 'picture' => 'druplicon'])->save();
-    Avatar::create(['id' => 'old_pink', 'label' => 'Old pink', 'model' => 'drop_pink', 'picture' => 'drop_pink'])->save();
-    avatar_post_update_druplicon_only();
+    avatar_post_update_two_druplicons();
     $professor = Avatar::load('old_professor');
     $this->assertSame('druplicon', $professor->getModel());
     $this->assertSame('druplicon', $professor->get('picture'));
     $this->assertSame('druplicon', Avatar::load('old_coach')->getModel());
-    $this->assertSame('druplicon', Avatar::load('old_lulu')->get('model'));
-    $this->assertSame('druplicon', Avatar::load('old_lulu')->get('picture'));
-    $this->assertSame('druplicon', Avatar::load('old_pink')->get('model'));
-    $this->assertSame('druplicon', Avatar::load('old_pink')->get('picture'));
+    $this->assertSame('drop_pink', Avatar::load('old_lulu')->getModel());
+    $this->assertSame('drop_pink', Avatar::load('old_lulu')->get('picture'));
     $this->assertSame('https://example.com/own.vrm', Avatar::load('own')->getModel());
+
+    // A retired character, from a recipe or an old export, is drawn as the
+    // one in its place before the updates run.
+    $old = Avatar::create(['id' => 'old_export', 'label' => 'Old export', 'model' => 'lulu', 'picture' => 'drop_club']);
+    $this->assertSame('drop_pink', $old->getModel());
+    $this->assertSame('druplicon', $old->getPicture());
   }
 
   /**
@@ -500,15 +506,14 @@ final class AvatarTest extends KernelTestBase {
     $this->installSchema('user', ['users_data']);
     $mine = \Drupal::service('avatar.mine');
     $avatar = Avatar::load('druplicon');
-    $avatar->set('model', 'public://own.vrm');
-    $avatar->setLook(['characters' => ['druplicon']]);
+    $avatar->setLook(['characters' => ['drop_pink']]);
     $avatar->save();
     $look = $mine->set($avatar, 5, [
       'size' => 'huge',
       'colors' => ['Drop' => '#FF0000', 'Bad' => 'red'],
       'hidden' => ['Cap', 'Cap', ''],
       'voice' => 'Daniel',
-      'character' => 'druplicon',
+      'character' => 'drop_pink',
       'extra' => 'dropped',
     ]);
     $this->assertSame([
@@ -516,7 +521,7 @@ final class AvatarTest extends KernelTestBase {
       'colors' => ['Drop' => '#ff0000'],
       'hidden' => ['Cap'],
       'voice' => 'Daniel',
-      'character' => 'druplicon',
+      'character' => 'drop_pink',
     ], $look);
     $this->assertSame($look, $mine->get($avatar, 5));
     $this->assertNull($mine->get($avatar, 6), 'Nobody else has it.');
@@ -592,19 +597,16 @@ final class AvatarTest extends KernelTestBase {
     // Other characters a person may pick: the module's own, or another
     // module's, never the avatar's own model, eight at most.
     $avatar = Avatar::load('druplicon');
-    $avatar->setLook(['characters' => ['druplicon', 'no such one', 'other_module:hero']]);
-    $this->assertSame(['other_module:hero'], $avatar->getLook()['characters']);
-    $this->assertSame('Druplicon', \Drupal::service('avatar.builder')->availableCharacters()['druplicon']);
-    // An avatar that wears its own model may offer the Druplicon.
-    $avatar->set('model', 'public://own.vrm');
-    $avatar->setLook(['characters' => ['druplicon']]);
+    $avatar->setLook(['characters' => ['drop_pink', 'druplicon', 'no such one', 'other_module:hero']]);
+    $this->assertSame(['drop_pink', 'other_module:hero'], $avatar->getLook()['characters']);
+    $this->assertSame('Pink Druplicon', \Drupal::service('avatar.builder')->availableCharacters()['drop_pink']);
+    $avatar->setLook(['characters' => ['drop_pink']]);
     $avatar->save();
     $characters = \Drupal::service('avatar.builder')->build(Avatar::load('druplicon'))['#attached']['drupalSettings']['avatar']['avatars']['druplicon']['characters'];
-    $this->assertCount(2, $characters);
-    $this->assertSame('druplicon', $characters[1]['id']);
-    $this->assertSame('Druplicon', $characters[1]['label']);
-    $this->assertStringEndsWith('/models/druplicon.vrm', $characters[1]['model']);
-    $this->assertStringEndsWith('/images/druplicon-face.png', $characters[1]['icon']);
+    $this->assertSame(['druplicon', 'drop_pink'], array_column($characters, 'id'));
+    $this->assertSame('Pink Druplicon', $characters[1]['label']);
+    $this->assertStringEndsWith('/models/drop_pink.vrm', $characters[1]['model']);
+    $this->assertStringEndsWith('/images/drop_pink-face.png', $characters[1]['icon']);
     $look = Avatar::load('druplicon')->getLook();
 
     // The page gets it with the avatar's settings.

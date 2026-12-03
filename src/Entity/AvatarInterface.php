@@ -19,6 +19,7 @@ interface AvatarInterface extends ConfigEntityInterface {
    */
   const CHARACTERS = [
     'druplicon' => 'Druplicon',
+    'drop_pink' => 'Pink Druplicon',
   ];
 
   /**
@@ -39,26 +40,25 @@ interface AvatarInterface extends ConfigEntityInterface {
     'drop_club' => 'druplicon',
     'drop_clinic' => 'druplicon',
     'drop_test' => 'druplicon',
-    'cora' => 'druplicon',
-    'nurse' => 'druplicon',
-    'lulu' => 'druplicon',
-    'lulu_school' => 'druplicon',
-    'lulu_university' => 'druplicon',
-    'lulu_company' => 'druplicon',
-    'lulu_organization' => 'druplicon',
-    'lulu_club' => 'druplicon',
-    'lulu_clinic' => 'druplicon',
-    'lulu_test' => 'druplicon',
-    'drop_girl' => 'druplicon',
-    'drop_family_girl' => 'druplicon',
-    'drop_school_girl' => 'druplicon',
-    'drop_university_girl' => 'druplicon',
-    'drop_company_girl' => 'druplicon',
-    'drop_organization_girl' => 'druplicon',
-    'drop_club_girl' => 'druplicon',
-    'drop_clinic_girl' => 'druplicon',
-    'drop_test_girl' => 'druplicon',
-    'drop_pink' => 'druplicon',
+    'cora' => 'drop_pink',
+    'nurse' => 'drop_pink',
+    'lulu' => 'drop_pink',
+    'lulu_school' => 'drop_pink',
+    'lulu_university' => 'drop_pink',
+    'lulu_company' => 'drop_pink',
+    'lulu_organization' => 'drop_pink',
+    'lulu_club' => 'drop_pink',
+    'lulu_clinic' => 'drop_pink',
+    'lulu_test' => 'drop_pink',
+    'drop_girl' => 'drop_pink',
+    'drop_family_girl' => 'drop_pink',
+    'drop_school_girl' => 'drop_pink',
+    'drop_university_girl' => 'drop_pink',
+    'drop_company_girl' => 'drop_pink',
+    'drop_organization_girl' => 'drop_pink',
+    'drop_club_girl' => 'drop_pink',
+    'drop_clinic_girl' => 'drop_pink',
+    'drop_test_girl' => 'drop_pink',
   ];
 
   /**

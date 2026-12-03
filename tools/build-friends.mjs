@@ -1,7 +1,7 @@
 // Builds drop friends into a folder: node tools/build-friends.mjs --out <dir> [keyword ...].
 // With no keywords it builds every friend tools/build-druplicon.mjs lists (--list). The Avatar
-// module itself ships only the Druplicon (npm run build:druplicon); the friends
-// are presets other modules build into their own folders (Avatar Space ships the spaces').
+// module itself ships only the Druplicon and the Pink Druplicon (npm run build:friends); the
+// others are presets other modules build into their own folders (Avatar Space ships the spaces').
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
