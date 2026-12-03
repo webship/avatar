@@ -63,7 +63,7 @@ class AvatarMove extends ConfigEntityBase implements AvatarMoveInterface {
   /**
    * The machine name: what a mind names as the gesture.
    */
-  protected string $id;
+  protected ?string $id = NULL;
 
   /**
    * The name people see.

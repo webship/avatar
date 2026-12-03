@@ -77,7 +77,7 @@ class Avatar extends ConfigEntityBase implements AvatarInterface {
   /**
    * The machine name.
    */
-  protected string $id;
+  protected ?string $id = NULL;
 
   /**
    * The name people see.
