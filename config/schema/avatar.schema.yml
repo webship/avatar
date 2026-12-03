@@ -5,6 +5,9 @@ avatar.settings:
     libraries:
       type: string
       label: 'Where the browser loads three.js and three-vrm from: auto, cdn or local'
+      constraints:
+        Choice:
+          choices: [auto, cdn, local]
 
 avatar.avatar.*:
   type: config_entity
@@ -44,9 +47,17 @@ avatar.avatar.*:
         rate:
           type: float
           label: 'Rate'
+          constraints:
+            Range:
+              min: 0.5
+              max: 2
         pitch:
           type: float
           label: 'Pitch'
+          constraints:
+            Range:
+              min: 0
+              max: 2
     look:
       type: mapping
       label: 'Look'
@@ -54,12 +65,19 @@ avatar.avatar.*:
         size:
           type: string
           label: 'Size'
+          constraints:
+            Choice:
+              choices: [small, medium, large, xl, huge]
         colors:
           type: sequence
           label: 'Colors by part'
           sequence:
             type: string
             label: 'Color'
+            constraints:
+              Regex:
+                pattern: '/^#[0-9a-f]{6}$/'
+                message: 'A color is written as #rrggbb.'
         characters:
           type: sequence
           label: 'Other characters a person may pick'
@@ -88,15 +106,26 @@ avatar.avatar.*:
         pause_ms:
           type: integer
           label: 'The pause that ends a phrase, in milliseconds'
+          constraints:
+            Range:
+              min: 400
+              max: 5000
         space_to_talk:
           type: boolean
           label: 'Hold Space to talk'
         cameras:
           type: integer
           label: 'Cameras at once'
+          constraints:
+            Range:
+              min: 0
+              max: 4
         camera_send:
           type: string
           label: 'When camera stills go with a message'
+          constraints:
+            Choice:
+              choices: [on_request, each_message]
         moves:
           type: boolean
           label: 'Moves'
@@ -109,6 +138,9 @@ avatar.avatar.*:
         memory_days:
           type: integer
           label: 'Days a memory is kept'
+          constraints:
+            Range:
+              min: 0
         board:
           type: boolean
           label: 'Board'
@@ -156,6 +188,9 @@ avatar.avatar.*:
     mind:
       type: string
       label: 'Mind plugin'
+      constraints:
+        PluginExists:
+          manager: plugin.manager.avatar_mind
     mind_settings:
       type: avatar.mind_settings.[%parent.mind]
       label: 'Mind settings'
@@ -201,6 +236,9 @@ avatar.move.*:
     duration:
       type: float
       label: 'How long it takes, in seconds'
+      constraints:
+        Range:
+          min: 0
     keyframes:
       type: sequence
       label: 'Keyframes'
@@ -211,6 +249,10 @@ avatar.move.*:
           at:
             type: float
             label: 'When, from 0 to 1'
+            constraints:
+              Range:
+                min: 0
+                max: 1
           bones:
             type: sequence
             label: 'Bones it turns'
@@ -247,3 +289,7 @@ block.settings.avatar:
     height:
       type: integer
       label: 'Height, in pixels'
+      constraints:
+        Range:
+          min: 200
+          max: 1200
